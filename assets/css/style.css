@@ -628,3 +628,11 @@ p { margin: 0 0 1em; }
 .disclaimer__title { margin: 0 0 .3rem; font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--caramel); }
 .disclaimer p { margin: 0; font-size: .9rem; line-height: 1.6; color: var(--ink-2); }
 .disclaimer a { color: var(--forest); }
+
+/* ---------- Bouton d'achat Shopify (pages création) ---------- */
+.shopify-buy { flex: 1 1 280px; max-width: 360px; min-height: 56px; }
+.shopify-buy.is-ready .shopify-buy__fallback { display: none; }
+.shopify-buy__mount { width: 100%; }
+.product-info__alt { margin: -.75rem 0 1.5rem; font-size: .85rem; color: var(--ink-3); }
+.product-info__alt a { color: var(--forest); }
+@media (max-width: 640px) { .product-info__price small { display: block; margin: .4rem 0 0; } }

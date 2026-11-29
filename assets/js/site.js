@@ -139,6 +139,9 @@
     return WB.imgSize(u, '300x300') + ' 300w, ' + WB.imgSize(u, '600x600') + ' 600w, ' + WB.imgSize(u, '800x800') + ' 800w';
   }
 
+  /* Article vendu avec un bouton Shopify sur sa page création */
+  WB.isShopify = function (p) { return !!(p && p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id)) && p.status !== 'unavailable'); };
+
   WB.pageUrl = function (p) { return /^[a-z0-9][a-z0-9-]{0,80}$/.test(p.slug || '') ? '/creations/' + p.slug + '/' : '/produits#p=' + esc(String(p.listing_id)); };
 
   WB.productCard = function (p, data, opts) {
@@ -167,7 +170,9 @@
         '</div>' +
         '<div class="product-card__actions">' +
           '<a class="btn btn--secondary btn--sm" href="' + url + '">Détails</a>' +
-          '<a class="btn btn--primary btn--sm" href="' + esc(WB.etsyUrl(p)) + '" target="_blank" rel="noopener">Commander sur Etsy</a>' +
+          (WB.isShopify(p)
+            ? '<a class="btn btn--primary btn--sm" href="' + url + '">Acheter</a>'
+            : '<a class="btn btn--primary btn--sm" href="' + esc(WB.etsyUrl(p)) + '" target="_blank" rel="noopener">Commander sur Etsy</a>') +
         '</div>' +
       '</article>';
   };
@@ -238,10 +243,16 @@
           (p.description ? '<p class="modal__desc">' + esc(p.description) + '</p>' : '') +
           (p.details && p.details.length ? '<ul class="modal__details">' + p.details.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
           '<div class="modal__actions">' +
-            '<a class="btn btn--primary btn--lg" href="' + esc(WB.etsyUrl(p)) + '" target="_blank" rel="noopener">' + (p.status === 'unavailable' ? 'Voir sur Etsy ' : 'Commander sur Etsy ') + ICON_EXT + '</a>' +
-            (p.slug && location.pathname.indexOf('/creations/' + p.slug) !== 0 ? '<a class="btn btn--secondary btn--lg" href="' + esc(WB.pageUrl(p)) + '">Voir la page</a>' : '') +
+            (WB.isShopify(p)
+              ? (location.pathname.indexOf('/creations/' + p.slug) === 0
+                  ? '<button type="button" class="btn btn--primary btn--lg" data-modal-close>Ajouter au panier sur la page</button>'
+                  : '<a class="btn btn--primary btn--lg" href="' + esc(WB.pageUrl(p)) + '">Acheter</a>')
+              : '<a class="btn btn--primary btn--lg" href="' + esc(WB.etsyUrl(p)) + '" target="_blank" rel="noopener">' + (p.status === 'unavailable' ? 'Voir sur Etsy ' : 'Commander sur Etsy ') + ICON_EXT + '</a>' +
+                (p.slug && location.pathname.indexOf('/creations/' + p.slug) !== 0 ? '<a class="btn btn--secondary btn--lg" href="' + esc(WB.pageUrl(p)) + '">Voir la page</a>' : '')) +
           '</div>' +
-          '<p class="modal__note">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>' +
+          (WB.isShopify(p)
+            ? '<p class="modal__note">Paiement sécurisé par Shopify. Livraison en France métropolitaine. <a href="/cgv">CGV</a> · <a href="/contact">Contactez-nous</a>.</p>'
+            : '<p class="modal__note">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>') +
         '</div>' +
       '</div>';
     if (typeof d.showModal !== 'function') { window.open(WB.etsyUrl(p), '_blank', 'noopener'); return; }

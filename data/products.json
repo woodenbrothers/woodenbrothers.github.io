@@ -21,6 +21,10 @@
       "country": "FR",
       "days": 14,
       "fees": "customer"
+    },
+    "shopify": {
+      "domain": "mh1i1h-s1.myshopify.com",
+      "storefront_token": "f82147d1f2e53dcf7e546b35ead32e43"
     }
   },
   "updated_at": "2026-10-15T12:00:00+00:00",
@@ -136,7 +140,11 @@
       "free_shipping": false,
       "quantity": null,
       "etsy_section_id": 52403582,
-      "created_timestamp": null
+      "created_timestamp": null,
+      "shopify": {
+        "product_id": "10567111246153",
+        "price": 14.99
+      }
     },
     {
       "listing_id": 4315496445,
@@ -811,7 +819,11 @@
       "free_shipping": false,
       "quantity": null,
       "etsy_section_id": 53027375,
-      "created_timestamp": null
+      "created_timestamp": null,
+      "shopify": {
+        "product_id": "10567107871049",
+        "price": 14.99
+      }
     }
   ],
   "collections_virtuelles": [

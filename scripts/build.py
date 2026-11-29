@@ -176,6 +176,9 @@ def img_size(url: str, size: str) -> str:
 ETSY_URL_RE = re.compile(r"^https://([a-z0-9-]+\.)*etsy\.com/", re.I)
 IMAGE_URL_RE = re.compile(r"^(/img/creations/[a-z0-9-]+-\d+-\d+\.webp|https://i\.etsystatic\.com/[A-Za-z0-9_./-]+)$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+SHOPIFY_DOMAIN_RE = re.compile(r"^[a-z0-9-]+\.myshopify\.com$")
+SHOPIFY_TOKEN_RE = re.compile(r"^[a-f0-9]{32}$")
+SHOPIFY_ID_RE = re.compile(r"^\d{6,20}$")
 
 
 def safe_slug(value: str, fallback: str) -> str:
@@ -248,7 +251,7 @@ def asset_hash(rel: str) -> str:
 
 def fingerprint(html_text: str) -> str:
     """Ajoute ?v=<empreinte> aux feuilles de style et scripts du site (cache des robots)."""
-    for rel in ("/assets/css/fonts.css", "/assets/css/style.css", "/assets/js/site.js", "/assets/js/catalogue.js"):
+    for rel in ("/assets/css/fonts.css", "/assets/css/style.css", "/assets/js/site.js", "/assets/js/catalogue.js", "/assets/js/shopify-buy.js"):
         h = asset_hash(rel)
         if h:
             html_text = html_text.replace(f'"{rel}"', f'"{rel}?v={h}"')
@@ -273,6 +276,9 @@ class Catalogue:
         self.categories = data.get("categories", [])
         self.virtual = data.get("collections_virtuelles", [])
         self.cat_by_slug = {c["slug"]: c for c in self.categories}
+        sh = self.shop.get("shopify") or {}
+        ok = SHOPIFY_DOMAIN_RE.match(str(sh.get("domain", ""))) and SHOPIFY_TOKEN_RE.match(str(sh.get("storefront_token", "")))
+        self.shopify = {"domain": sh["domain"], "token": sh["storefront_token"]} if ok else None
         for c in self.categories + self.virtual:
             c["slug"] = safe_slug(c.get("slug", ""), c.get("name", "collection"))
         used = set()
@@ -287,6 +293,12 @@ class Catalogue:
             p["page_url"] = f"/creations/{s}/"
             if not p.get("kind"):
                 p["kind"] = "autre"
+            sp = p.get("shopify") or {}
+            if self.shopify and SHOPIFY_ID_RE.match(str(sp.get("product_id", ""))):
+                p["shopify_id"] = str(sp["product_id"])
+                if isinstance(sp.get("price"), (int, float)) and not isinstance(sp.get("price"), bool):
+                    p.setdefault("etsy_price", p["price"])
+                    p["price"] = float(sp["price"])          # le prix affiché est celui payé sur Shopify
         self.by_id = {str(p["listing_id"]): p for p in self.all_products}
 
     def in_category(self, slug: str) -> list:
@@ -348,8 +360,9 @@ def product_card(p: dict, cat: Catalogue, show_category=True, reveal=True, eager
         "</div>"
         f'<div class="product-card__actions">'
         f'<a class="btn btn--secondary btn--sm" href="{p["page_url"]}">Détails</a>'
-        f'<a class="btn btn--primary btn--sm" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy</a>'
-        "</div></article>"
+        + (f'<a class="btn btn--primary btn--sm" href="{p["page_url"]}">Acheter</a>' if p.get("shopify_id") else
+           f'<a class="btn btn--primary btn--sm" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy</a>')
+        + "</div></article>"
     )
 
 
@@ -578,6 +591,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
     other_cols = [(c2, items) for c2, items in cat.collections() if c2["slug"] != c.get("slug")][:6]
 
     unavailable = p.get("status") == "unavailable"
+    shopify = bool(p.get("shopify_id") and cat.shopify and not unavailable)
     reviews_html = (reviews_section(cat, 3, listing_ids={str(p["listing_id"])}, title="Avis sur <em>cette création</em>", show_product=False)
                     or reviews_section(cat, 3, title="Ce que disent <em>nos clients</em>", lead="Avis déposés sur notre boutique Etsy, toutes créations confondues."))
     product_ld = {
@@ -594,7 +608,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
         "url": SITE + p["page_url"],
         "offers": {
             "@type": "Offer",
-            "url": etsy_url(p),
+            "url": SITE + p["page_url"] if shopify else etsy_url(p),
             "priceCurrency": p.get("currency", "EUR"),
             "price": f"{float(p['price']):.2f}",
             "availability": "https://schema.org/OutOfStock" if unavailable else "https://schema.org/InStock",
@@ -648,6 +662,16 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
         f'<button type="button" class="gallery__nav gallery__nav--next" data-dir="1" aria-label="Photo suivante">{ICON_NEXT}</button>'
         if len(images) > 1 else ""
     )
+    etsy_cta = (f'<div class="product-info__cta"><a class="btn btn--primary btn--lg" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">{"Voir sur Etsy" if unavailable else "Commander sur Etsy"} {ICON_EXT}</a>'
+                f'<button type="button" class="btn btn--secondary btn--lg" data-quickview="{p["listing_id"]}">Aperçu rapide</button></div>'
+                '<p class="product-info__note">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>')
+    shopify_cta = ""
+    if shopify:
+        shopify_cta = (f'<div class="product-info__cta"><div class="shopify-buy" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}">'
+                       f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a></div></div>'
+                       '<p class="product-info__note">Paiement sécurisé sur la page de paiement Shopify : carte bancaire, Apple Pay, Google Pay. Livraison en France métropolitaine. '
+                       '<a href="/cgv">Conditions générales de vente</a>. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
+                       f'<p class="product-info__alt">Aussi disponible sur <a href="{esc(etsy_url(p))}" target="_blank" rel="noopener">notre boutique Etsy</a>.</p>')
     body = f"""<main id="main">
   <div class="container">{breadcrumb(crumbs)}</div>
   <section class="product-hero container">
@@ -661,13 +685,9 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
       <h1 class="product-info__title">{esc(name)}</h1>
       <p class="product-info__sub">{esc(kind["subtitle"])}</p>
       {review_summary(cat, " review-strip--product")}
-      <p class="product-info__price">{esc(price_fmt(p["price"], p.get("currency", "EUR")))} <small>{"Livraison offerte" if p.get("free_shipping") else "Frais de livraison calculés sur Etsy"}</small></p>
+      <p class="product-info__price">{esc(price_fmt(p["price"], p.get("currency", "EUR")))} <small>{"Livraison offerte" if p.get("free_shipping") else ("Frais de livraison calculés à la commande" if shopify else "Frais de livraison calculés sur Etsy")}</small></p>
       {('<div class="notice"><p><strong>Momentanément indisponible.</strong> Cette création n\'est pas en stock pour le moment. <a href="/contact">Contactez-nous</a> pour être prévenu de son retour ou pour une fabrication à la demande.</p></div>') if unavailable else ''}
-      <div class="product-info__cta">
-        <a class="btn btn--primary btn--lg" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">{"Voir sur Etsy" if unavailable else "Commander sur Etsy"} {ICON_EXT}</a>
-        <button type="button" class="btn btn--secondary btn--lg" data-quickview="{p["listing_id"]}">Aperçu rapide</button>
-      </div>
-      <p class="product-info__note">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>
+      {shopify_cta if shopify else etsy_cta}
       <div class="prose product-info__desc">
         {paragraphs(p.get("description", "")) if not p.get("description_long") else ''}
         {''.join(f'<p>{esc(x)}</p>' for x in p.get("description_long", []))}
@@ -704,7 +724,8 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
              f'\n<meta property="product:price:amount" content="{float(p["price"]):.2f}">\n<meta property="product:price:currency" content="{esc(p.get("currency", "EUR"))}">'
              + ('\n<meta name="robots" content="noindex, follow">' if unavailable else ''))
     page_img = img_size(images[0], "1588xN") if images else None
-    return head(title, desc, p["page_url"], page_img, extra, og_type="product") + "<body>\n" + set_active(header, "/produits") + body + footer + '<script src="/assets/js/site.js" defer></script>\n</body>\n</html>\n'
+    scripts = '<script src="/assets/js/site.js" defer></script>\n' + ('<script src="/assets/js/shopify-buy.js" defer></script>\n' if shopify else "")
+    return head(title, desc, p["page_url"], page_img, extra, og_type="product") + "<body>\n" + set_active(header, "/produits") + body + footer + scripts + "</body>\n</html>\n"
 
 
 def collection_page(col: dict, items: list, cat: Catalogue, header: str, footer: str) -> str:
@@ -859,8 +880,8 @@ def main() -> int:
         for c in data.get("categories", []) + data.get("collections_virtuelles", []):
             if c.get("image") and _manifest.get(etsy_image_id(c["image"]) or ""):
                 c["image"] = img_size(c["image"], "794xN")
-        (OUT / "data" / "products.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"  photos locales : {len(_manifest)} image(s) servies depuis /img/creations/")
+    (OUT / "data" / "products.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     index_src = (ROOT / "index.html").read_text(encoding="utf-8")
     header = extract(index_src, "header")
@@ -934,9 +955,12 @@ def main() -> int:
         for m in re.finditer(r"<script>(.*?)</script>", html_text, re.S):
             digest = hashlib.sha256(m.group(1).encode("utf-8")).digest()
             hashes.add("'sha256-" + __import__("base64").b64encode(digest).decode() + "'")
-        policy = ("default-src 'self'; script-src 'self' " + " ".join(sorted(hashes)) + "; style-src 'self'; "
-                  "img-src 'self' data: https://i.etsystatic.com; font-src 'self'; connect-src 'self'; "
-                  "object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+        shop_page = bool(cat.shopify) and "data-shopify-product=" in html_text      # sources Shopify : seulement là où il y a un bouton
+        policy = ("default-src 'self'; script-src 'self' " + " ".join(sorted(hashes)) + (" https://sdks.shopifycdn.com" if shop_page else "") + "; "
+                  + ("style-src 'self' 'unsafe-inline'; " if shop_page else "style-src 'self'; ")
+                  + "img-src 'self' data: https://i.etsystatic.com" + (" https://cdn.shopify.com" if shop_page else "") + "; font-src 'self'; "
+                  + "connect-src 'self'" + (f" https://{cat.shopify['domain']}" if shop_page else "") + "; "
+                  + "object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
         return html_text.replace('<meta charset="UTF-8">', f'<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="{policy}">', 1)
 
     # ----- empreinte de cache, CSP et photos locales sur toutes les pages produites

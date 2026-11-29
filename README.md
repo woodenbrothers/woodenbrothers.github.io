@@ -93,6 +93,21 @@ Le programme Share & Save d'Etsy rembourse une partie des frais sur les commande
 Dans votre tableau de bord Etsy, générez le lien de partage de chaque article et collez-le dans son champ
 `share_url` ; le lien de la boutique peut aller dans `shop.share_url`. Le site utilisera ces liens partout.
 
+## Boutons d'achat Shopify
+
+Une création peut être vendue directement sur sa page avec le bouton « Ajouter au panier » de Shopify (panier et
+paiement gérés par Shopify). Dans `data/products.json` :
+
+- `shop.shopify` : `domain` (adresse `xxxx.myshopify.com` de la boutique) et `storefront_token` (jeton public
+  « Storefront » donné dans le code du Buy Button ; jamais une clé Admin) ;
+- sur l'article : `"shopify": {"product_id": "10567107871049", "price": 14.99}` — l'identifiant est le nombre
+  `id: '…'` du code Buy Button, le prix celui de Shopify (il remplace le prix Etsy partout sur le site).
+
+Le build ajoute le bouton sur la page de la création, remplace « Commander sur Etsy » par « Acheter » dans les
+grilles et n'ouvre la politique de sécurité (CSP) aux serveurs Shopify que sur ces pages. `assets/js/shopify-buy.js`
+charge le script Shopify, traduit les textes, applique les couleurs du site et empêche les cookies de suivi Shopify ;
+le panier est mémorisé dans le navigateur. Les ventes Shopify sont régies par `cgv.html`.
+
 ## Avis clients
 
 Les avis affichés sur le site (accueil, catalogue, atelier, pages création et collection) viennent de `data/reviews.json` :

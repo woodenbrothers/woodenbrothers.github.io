@@ -46,7 +46,7 @@ REVIEWS_FILE = ROOT / "data" / "reviews.json"
 
 # Champs du catalogue que la synchronisation ne doit jamais écraser.
 EDITORIAL_FIELDS = ("short_title", "slug", "seo_title", "seo_description", "description", "description_long",
-                    "details", "kind", "featured", "free_shipping", "hidden", "category_locked", "share_url")
+                    "details", "kind", "featured", "free_shipping", "hidden", "category_locked", "share_url", "shopify")
 
 # Règles de rattachement d'une section Etsy à une catégorie du site.
 # (mot-clé normalisé contenu dans le titre de la section -> slug de catégorie)
