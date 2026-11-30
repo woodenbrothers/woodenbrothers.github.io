@@ -639,3 +639,6 @@ p { margin: 0 0 1em; }
 .shopify-buy.is-soldout::before { content: "Épuisé sur notre boutique en ligne"; display: block; margin-bottom: .45rem; font-size: .85rem; color: var(--ink-3); }
 .product-info__perso { margin: 0 0 1.25rem; font-size: .9rem; }
 .product-info__perso p { margin: 0; }
+.etsy-only { display: none; }
+.is-etsy-fallback .shopify-only { display: none; }
+.is-etsy-fallback .etsy-only { display: block; }

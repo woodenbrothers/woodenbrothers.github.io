@@ -59,7 +59,7 @@ redéploie le site. Il ne fait rien tant que la clé API n'est pas configurée.
 
 À chaque synchronisation, les champs venant d'Etsy (`title`, `price`, `url`, `images`, `quantity`, `etsy_section_id`,
 `created_timestamp`, `featured`) sont mis à jour ; les champs rédactionnels (`short_title`, `slug`, `seo_title`,
-`seo_description`, `description`, `description_long`, `details`, `kind`, `free_shipping`, `share_url`, `hidden`)
+`seo_description`, `description`, `description_long`, `details`, `kind`, `free_shipping`, `share_url`, `shopify`, `hidden`)
 sont conservés. Un nouvel article reçoit un slug, un texte dérivé de sa fiche Etsy et une page : relisez-le et
 rédigez sa `description_long`. Un article qui disparaît d'Etsy (vendu, désactivé) passe en `"status": "unavailable"` :
 sa page reste en ligne avec un bandeau et il sort des grilles ; mettez `"hidden": true` pour le retirer tout à fait.
@@ -107,7 +107,8 @@ paiement gérés par Shopify). Dans `data/products.json` :
 (le `price` enregistré ne sert que si Shopify ne répond pas) : le prix affiché partout est celui payé sur Shopify.
 Garde-fous : un article à 0 €, épuisé ou introuvable sur Shopify garde automatiquement son lien Etsy (le build
 l'indique dans son journal), et si un article s'épuise entre deux mises à jour, la page affiche le lien Etsy au lieu
-d'un bouton « Épuisé ». Pour les créations sur mesure, le client précise sa demande dans le champ « Message pour
+d'un bouton « Épuisé ». « Livraison offerte » ne s'affiche pour un article Shopify que si `"free_shipping": true` figure dans son bloc
+`shopify` (le réglage Etsy est ignoré). Pour les créations sur mesure, le client précise sa demande dans le champ « Message pour
 l'atelier » du panier : elle apparaît dans la commande Shopify. Le site est reconstruit à chaque push sur `main` ;
 après un changement de prix sur Shopify, relancez « Deploy static content to Pages » dans l'onglet Actions.
 

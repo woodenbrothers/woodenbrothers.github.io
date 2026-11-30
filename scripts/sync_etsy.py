@@ -396,7 +396,7 @@ def merge(data: dict, shop: dict, sections: dict, listings: list) -> dict:
             "etsy_section_id": section_id,
             "created_timestamp": l.get("original_creation_timestamp") or l.get("creation_timestamp"),
         }
-        for key in ("seo_title", "seo_description", "description_long", "share_url"):
+        for key in ("seo_title", "seo_description", "description_long", "share_url", "shopify"):
             if old.get(key):
                 product[key] = old[key]
         if old.get("hidden"):

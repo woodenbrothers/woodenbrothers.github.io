@@ -83,6 +83,13 @@
         closeAccessibilityLabel: 'Fermer le panier'
       }
     },
+    lineItem: {
+      text: {
+        quantityInputAccessibilityLabel: 'Quantité',
+        quantityDecrementAccessibilityLabel: 'Retirer un exemplaire',
+        quantityIncrementAccessibilityLabel: 'Ajouter un exemplaire'
+      }
+    },
     toggle: {
       styles: {
         toggle: { 'background-color': GREEN, ':hover': { 'background-color': GREEN_DARK }, ':focus': { 'background-color': GREEN_DARK } }
@@ -90,6 +97,22 @@
       text: { title: 'panier', iframeAccessibilityLabel: 'Ouvrir le panier' }
     }
   };
+
+  /* Repli sur Etsy (épuisé ou prix nul sur Shopify, ou Shopify injoignable) : prix et mentions Etsy */
+  function useEtsy(node) {
+    node.classList.add('is-soldout');
+    var info = node.closest('.product-info');
+    if (!info) return;
+    info.classList.add('is-etsy-fallback');
+    var price = info.querySelector('.product-info__price');
+    var etsyPrice = node.getAttribute('data-etsy-price');
+    if (price && etsyPrice) {
+      price.textContent = etsyPrice + ' ';
+      var small = document.createElement('small');
+      small.textContent = node.getAttribute('data-etsy-shipping') || '';
+      price.appendChild(small);
+    }
+  }
 
   function init() {
     if (!window.ShopifyBuy || !window.ShopifyBuy.UI) return;
@@ -103,7 +126,11 @@
            mise à jour du site garde le lien Etsy au lieu d'un bouton « Épuisé ». */
         client.product.fetch('gid://shopify/Product/' + id).then(function (product) {
           if (!product) throw new Error('produit introuvable sur Shopify');
-          if (product.availableForSale === false) { node.classList.add('is-soldout'); return null; }
+          var sellable = (product.variants || []).some(function (v) {
+            var amount = parseFloat(v && v.price && (v.price.amount != null ? v.price.amount : v.price));
+            return v && v.available !== false && amount > 0;
+          });
+          if (product.availableForSale === false || !sellable) { useEtsy(node); return null; }
           mount = document.createElement('div');
           mount.className = 'shopify-buy__mount';
           node.appendChild(mount);
@@ -112,6 +139,7 @@
         }).catch(function (err) {
           if (window.console) console.warn('[shopify-buy] bouton indisponible :', err);
           if (mount) mount.remove();
+          useEtsy(node);
         });
       });
     }).catch(function () { /* Shopify indisponible : le lien Etsy reste affiché */ });

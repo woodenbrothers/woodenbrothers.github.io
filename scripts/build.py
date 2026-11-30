@@ -54,7 +54,7 @@ ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 
 MADE_IN_FR = "Fabriqué dans notre atelier et expédié depuis la France"
 MADE_IN_FR_LONG = ("Toutes nos créations sont dessinées et fabriquées dans notre atelier, puis expédiées depuis la France, "
-                   "soigneusement emballées. Les délais et frais de livraison sont indiqués sur chaque fiche Etsy.")
+                   "soigneusement emballées. Les délais et frais de livraison sont indiqués au moment de la commande.")
 
 # Livraison et retours déclarés à Google (données « fiches de marchand »). Surcharge dans data/products.json, clé shop :
 #   "shipping": {"country": "FR", "rate": 4.9, "currency": "EUR", "handling_days": [1, 3], "transit_days": [2, 5]}
@@ -84,7 +84,7 @@ KINDS = {
             ("Quelles sont les dimensions ?", "Environ 20 cm de diamètre pour 2 cm d'épaisseur. Chaque rondin étant naturel, le diamètre et la forme varient légèrement d'une pièce à l'autre."),
             ("Peut-on poser un plat très chaud dessus ?", "Oui, c'est son rôle : il protège la table des plats et casseroles sortant du four. Évitez simplement le contact direct avec une flamme ou une plaque brûlante pendant une longue durée."),
             ("Le motif peut-il être personnalisé ?", "Oui : nous proposons un dessous de plat personnalisé gravé d'après votre photo, votre dessin ou votre texte. Voir la collection « Sur mesure »."),
-            ("D'où est-il expédié ?", "De France. Chaque dessous de plat est fabriqué dans notre atelier puis expédié depuis la France, soigneusement emballé. Les délais et frais de livraison sont indiqués sur la fiche Etsy."),
+            ("D'où est-il expédié ?", "De France. Chaque dessous de plat est fabriqué dans notre atelier puis expédié depuis la France, soigneusement emballé. Les délais et frais de livraison sont indiqués au moment de la commande."),
         ],
     },
     "carte": {
@@ -107,7 +107,7 @@ KINDS = {
             ("Est-ce une carte Pokémon officielle ?", "Non. Il s'agit d'une création artisanale en bois, un fan art dessiné par nos soins. Elle n'est pas affiliée à The Pokémon Company et ne se joue pas."),
             ("Quelle est sa taille ?", "6,3 cm de large sur 8,8 cm de haut, soit le format d'une carte à collectionner, pour environ 0,6 cm d'épaisseur avec le relief."),
             ("Puis-je demander un autre Pokémon ?", "Oui : commandez notre carte Pokémon sur mesure en indiquant le Pokémon souhaité. Nous le dessinons, le gravons et l'assemblons en relief 3D, quelle que soit sa génération."),
-            ("D'où est-elle expédiée ?", "De France. Chaque carte est fabriquée dans notre atelier puis expédiée depuis la France, protégée pour le transport. Les délais et frais de livraison sont indiqués sur la fiche Etsy."),
+            ("D'où est-elle expédiée ?", "De France. Chaque carte est fabriquée dans notre atelier puis expédiée depuis la France, protégée pour le transport. Les délais et frais de livraison sont indiqués au moment de la commande."),
         ],
     },
     "horloge": {
@@ -117,18 +117,18 @@ KINDS = {
         "title": "{name} artisanale | Wooden Brothers",
         "ld_name": "{name}",
         "alt": "{name}",
-        "caption": "{name} conçue et fabriquée dans notre atelier, expédiée depuis la France. Livraison offerte.",
+        "caption": "{name} conçue et fabriquée dans notre atelier, expédiée depuis la France.",
         "why": [
             "Une pièce unique en bois naturel, conçue et fabriquée dans notre atelier",
             "Habille un salon, une entrée ou une cuisine avec chaleur et caractère",
-            "Livraison offerte sur ce modèle",
+            "Design original dessiné par nos soins",
         ],
         "wood": "Le bois naturel et la gravure font de chaque horloge une pièce différente de la précédente : grain, nuances de teinte et finition sont propres à chaque exemplaire.",
         "care": "Dépoussiérez avec un chiffon doux et sec. Évitez l'exposition prolongée à l'humidité ou au soleil direct pour préserver la teinte du bois.",
         "gift": "Un cadeau déco qui marque les esprits : crémaillère, mariage, Noël ou anniversaire.",
         "faq": [
-            ("Les piles sont-elles fournies ?", "Consultez la fiche Etsy pour les détails de livraison et de mécanisme ; nous y répondons aussi à toutes vos questions avant commande."),
-            ("Comment est-elle livrée ?", "Soigneusement emballée pour protéger le bois pendant le transport, et expédiée depuis la France. La livraison est offerte sur ce modèle."),
+            ("Quel mécanisme, quelle pile ?", "Écrivez-nous avant de commander pour tout détail sur le mécanisme, la pile ou l'accrochage : nous répondons avec plaisir."),
+            ("Comment est-elle livrée ?", "Soigneusement emballée pour protéger le bois pendant le transport, et expédiée depuis la France. Les frais de livraison sont indiqués au moment de la commande."),
         ],
     },
     "autre": {
@@ -295,14 +295,16 @@ class Catalogue:
             if not p.get("kind"):
                 p["kind"] = "autre"
             sp = p.get("shopify") or {}
-            if self.shopify and SHOPIFY_ID_RE.match(str(sp.get("product_id", ""))):
+            if self.shopify and p.get("status") != "unavailable" and SHOPIFY_ID_RE.match(str(sp.get("product_id", ""))):
                 p["shopify_id"] = str(sp["product_id"])
                 p["etsy_price"] = p["price"]
+                p["etsy_free_shipping"] = bool(p.get("free_shipping"))
+                p["free_shipping"] = bool(sp.get("free_shipping"))     # « livraison offerte » : réglage Shopify, pas celui d'Etsy
                 price = sp.get("price")
                 if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
                     p["price"] = float(price)                 # le prix affiché est celui payé sur Shopify
                 else:
-                    self.drop_shopify(p, "prix Shopify absent ou nul")
+                    p["_shopify_unpriced"] = True              # sans prix enregistré, seul le prix lu en direct active le bouton
         self.by_id = {str(p["listing_id"]): p for p in self.all_products}
 
     @staticmethod
@@ -310,6 +312,8 @@ class Catalogue:
         """L'article garde le lien Etsy (bouton Shopify désactivé) : prix nul, épuisé ou introuvable sur Shopify."""
         if p.pop("shopify_id", None):
             p["price"] = p.pop("etsy_price", p["price"])
+            p["free_shipping"] = p.pop("etsy_free_shipping", p.get("free_shipping", False))
+            p.pop("_shopify_unpriced", None)
             print(f"  Shopify : {p.get('short_title') or p['slug']} -> lien Etsy conservé ({reason})")
 
     def apply_shopify_live(self) -> None:
@@ -328,6 +332,9 @@ class Catalogue:
                 res = json.load(r)
         except Exception as e:  # noqa: BLE001
             print(f"  Shopify : données en direct indisponibles ({e}) ; prix enregistrés utilisés")
+            for p in items:
+                if p.get("_shopify_unpriced"):
+                    self.drop_shopify(p, "aucun prix enregistré et Shopify injoignable")
             return
         live = {}
         for n in (res.get("data") or {}).get("nodes") or []:
@@ -350,6 +357,7 @@ class Catalogue:
                 if abs(amount - p["price"]) > 0.001:
                     print(f"  Shopify : {p.get('short_title') or p['slug']} -> prix mis à jour {p['price']:.2f} € -> {amount:.2f} €")
                 p["price"] = amount
+                p.pop("_shopify_unpriced", None)
         print(f"  Shopify : {sum(1 for p in items if p.get('shopify_id'))} article(s) avec bouton d'achat")
 
     def in_category(self, slug: str) -> list:
@@ -633,7 +641,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
     images = p.get("images") or []
     alt = kind["alt"].format(name=name)
     title = p.get("seo_title") or kind["title"].format(name=name)
-    desc = p.get("seo_description") or truncate(f"{p.get('description', '')} {price_fmt(p['price'])}. Création Wooden Brothers, disponible sur Etsy.", 155)
+    desc = p.get("seo_description") or truncate(f"{p.get('description', '')} {price_fmt(p['price'])}. Création Wooden Brothers, " + ("à commander en ligne." if p.get("shopify_id") else "disponible sur Etsy."), 155)
     crumbs = [("Accueil", "/"), ("Nos créations", "/produits"), (c["name"], f"/collections/{c['slug']}/" if c.get("slug") else None), (name, None)]
     b = badges(p)
     related = [x for x in cat.in_category(p["category"]) if x["listing_id"] != p["listing_id"]][:4]
@@ -716,15 +724,32 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
     etsy_cta = (f'<div class="product-info__cta"><a class="btn btn--primary btn--lg" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">{"Voir sur Etsy" if unavailable else "Commander sur Etsy"} {ICON_EXT}</a>'
                 f'<button type="button" class="btn btn--secondary btn--lg" data-quickview="{p["listing_id"]}">Aperçu rapide</button></div>'
                 '<p class="product-info__note">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>')
+    customizable = p.get("category") == "personnalise" or p.get("customizable")
+    why = list(kind["why"])
+    faq = list(kind.get("faq") or [])
+    if customizable:
+        if p["kind"] == "dessous-de-plat" and len(why) > 2:
+            why[2] = "Gravé d'après votre photo, votre dessin ou votre texte, vernis de protection"
+        elif p["kind"] == "carte" and len(why) > 2:
+            why[2] = "Votre Pokémon dessiné par nos soins, gravure fine et assemblage soigné"
+        faq = [qa for qa in faq if qa[0] not in ("Le motif peut-il être personnalisé ?", "Puis-je demander un autre Pokémon ?")]
     shopify_cta = ""
     if shopify:
-        shopify_cta = (f'<div class="product-info__cta"><div class="shopify-buy" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}">'
-                       f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a></div></div>'
-                       '<p class="product-info__note">Paiement sécurisé sur la page de paiement Shopify : carte bancaire, Apple Pay, Google Pay. Livraison en France métropolitaine. '
-                       '<a href="/cgv">Conditions générales de vente</a>. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
-                       + ('<div class="notice product-info__perso"><p><strong>Votre personnalisation :</strong> après l\'ajout au panier, indiquez le Pokémon, le texte ou le visuel souhaité dans le champ « Message pour l\'atelier » du panier. Pour une photo ou un logo, envoyez-le à <a href="mailto:contact@woodenbrothers.fr">contact@woodenbrothers.fr</a> avec votre numéro de commande.</p></div>'
-                          if p.get("category") == "personnalise" or p.get("customizable") else "")
-                       + f'<p class="product-info__alt">Aussi disponible sur <a href="{esc(etsy_url(p))}" target="_blank" rel="noopener">notre boutique Etsy</a>.</p>')
+        etsy_price_txt = price_fmt(p.get("etsy_price", p["price"]), p.get("currency", "EUR"))
+        etsy_ship_txt = "Livraison offerte" if p.get("etsy_free_shipping") else "Frais de livraison calculés sur Etsy"
+        if p["kind"] == "carte":
+            perso = "après l'ajout au panier, indiquez le Pokémon souhaité (et sa forme, chromatique par exemple) dans le champ « Message pour l'atelier » du panier."
+        else:
+            perso = ("après l'ajout au panier, indiquez le texte à graver ou décrivez votre visuel dans le champ « Message pour l'atelier » du panier, "
+                     "puis envoyez votre photo, dessin ou logo à <a href=\"mailto:contact@woodenbrothers.fr\">contact@woodenbrothers.fr</a> avec votre numéro de commande.")
+        shopify_cta = (
+            f'<div class="product-info__cta"><div class="shopify-buy" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}" data-etsy-price="{esc(etsy_price_txt)}" data-etsy-shipping="{esc(etsy_ship_txt)}">'
+            f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a></div></div>'
+            '<p class="product-info__note shopify-only">Paiement sécurisé sur la page de paiement Shopify : carte bancaire, Apple Pay, Google Pay. Livraison en France métropolitaine. '
+            '<a href="/cgv">Conditions générales de vente</a>. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
+            '<p class="product-info__note etsy-only">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
+            + (f'<div class="notice product-info__perso shopify-only"><p><strong>Votre personnalisation :</strong> {perso}</p></div>' if customizable else "")
+            + f'<p class="product-info__alt shopify-only">Aussi disponible sur <a href="{esc(etsy_url(p))}" target="_blank" rel="noopener">notre boutique Etsy</a>, avec ses propres prix et frais de livraison.</p>')
     body = f"""<main id="main">
   <div class="container">{breadcrumb(crumbs)}</div>
   <section class="product-hero container">
@@ -746,7 +771,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
         {''.join(f'<p>{esc(x)}</p>' for x in p.get("description_long", []))}
         {('<ul>' + ''.join(f'<li>{esc(d)}</li>' for d in p.get('details', [])) + '</ul>') if p.get('details') else ''}
       </div>
-      <ul class="icon-list product-info__why">{''.join(f'<li>{ICON_CHECK} <span>{esc(w)}</span></li>' for w in kind['why'] + [MADE_IN_FR])}</ul>
+      <ul class="icon-list product-info__why">{''.join(f'<li>{ICON_CHECK} <span>{esc(w)}</span></li>' for w in why + [MADE_IN_FR])}</ul>
     </div>
   </section>
 
@@ -758,7 +783,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
     </div>
   </section>
 
-  {('<section class="section section--tight"><div class="container"><div class="section__head"><span class="eyebrow">Questions fréquentes</span><h2>À propos de cette création</h2></div>' + faq_html(kind["faq"]) + '</div></section>') if kind.get("faq") else ''}
+  {('<section class="section section--tight"><div class="container"><div class="section__head"><span class="eyebrow">Questions fréquentes</span><h2>À propos de cette création</h2></div>' + faq_html(faq) + '</div></section>') if faq else ''}
 
   {reviews_html}
   <section class="section section--tight{'' if reviews_html else ' section--alt'}">
@@ -1040,16 +1065,16 @@ def main() -> int:
 
     # ----- llms.txt (résumé lisible par les assistants IA)
     lines = [f"# {BRAND}", "",
-             f"> Atelier français de gravure sur bois : dessous de plat en rondin de Paulownia (animaux, manga, Disney), cartes Pokémon en bois 3D (Pikachu, Évoli, Mewtwo… ou carte Pokémon sur mesure), horloges murales et créations personnalisées. Motifs dessinés par l'atelier, fabriqués en petites séries et expédiés depuis la France. Les ventes se font sur la boutique Etsy officielle ({ETSY_SHOP}).", "",
+             f"> Atelier français de gravure sur bois : dessous de plat en rondin de Paulownia (animaux, manga, Disney), cartes Pokémon en bois 3D (Pikachu, Évoli, Mewtwo… ou carte Pokémon sur mesure), horloges murales et créations personnalisées. Motifs dessinés par l'atelier, fabriqués en petites séries et expédiés depuis la France. Les ventes se font sur ce site (paiement sécurisé par Shopify) et sur la boutique Etsy officielle ({ETSY_SHOP}).", "",
              f"Site : {SITE}/ · Contact : {cat.shop.get('email', '')} · Instagram : {cat.shop.get('instagram', '')}", "",
              *([f"Avis clients : {str(round(float(cat.shop['review_average']), 1)).replace('.', ',')}/5 sur Etsy ({cat.shop['review_count']} avis) – {_reviews['url']}", ""]
                if isinstance(cat.shop.get("review_average"), (int, float)) and isinstance(cat.shop.get("review_count"), int) and cat.shop["review_count"] > 0 else []),
              "## Collections", ""]
     for col, items in cat.collections():
         lines.append(f"- [{col['name']}]({SITE}/collections/{col['slug']}/) : {len(items)} création(s). {truncate(col.get('tagline') or '', 120)}")
-    lines += ["", "## Créations (prix TTC indicatifs, achat sur Etsy)", ""]
+    lines += ["", "## Créations (prix indicatifs, TVA non applicable ; achat sur le site ou sur Etsy)", ""]
     for p in cat.products:
-        lines.append(f"- [{p.get('short_title') or p['title']}]({SITE}{p['page_url']}) : {price_fmt(p['price'])}. {truncate(p.get('description', ''), 160)}")
+        lines.append(f"- [{p.get('short_title') or p['title']}]({SITE}{p['page_url']}) : {price_fmt(p['price'])}{' (achat sur le site)' if p.get('shopify_id') else ' (achat sur Etsy)'}. {truncate(p.get('description', ''), 160)}")
     lines += ["", "## Pages utiles", "", f"- [L'atelier]({SITE}/a-propos)", f"- [Contact]({SITE}/contact)", f"- [Questions fréquentes]({SITE}/#faq)"]
     for url, _ in html_pages(ROOT):
         if url.startswith("/journal/"):
