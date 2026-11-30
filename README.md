@@ -101,7 +101,15 @@ paiement gérés par Shopify). Dans `data/products.json` :
 - `shop.shopify` : `domain` (adresse `xxxx.myshopify.com` de la boutique) et `storefront_token` (jeton public
   « Storefront » donné dans le code du Buy Button ; jamais une clé Admin) ;
 - sur l'article : `"shopify": {"product_id": "10567107871049", "price": 14.99}` — l'identifiant est le nombre
-  `id: '…'` du code Buy Button, le prix celui de Shopify (il remplace le prix Etsy partout sur le site).
+  `id: '…'` du code Buy Button.
+
+À chaque construction du site, le build lit en direct sur Shopify le prix et la disponibilité de chaque article
+(le `price` enregistré ne sert que si Shopify ne répond pas) : le prix affiché partout est celui payé sur Shopify.
+Garde-fous : un article à 0 €, épuisé ou introuvable sur Shopify garde automatiquement son lien Etsy (le build
+l'indique dans son journal), et si un article s'épuise entre deux mises à jour, la page affiche le lien Etsy au lieu
+d'un bouton « Épuisé ». Pour les créations sur mesure, le client précise sa demande dans le champ « Message pour
+l'atelier » du panier : elle apparaît dans la commande Shopify. Le site est reconstruit à chaque push sur `main` ;
+après un changement de prix sur Shopify, relancez « Deploy static content to Pages » dans l'onglet Actions.
 
 Le build ajoute le bouton sur la page de la création, remplace « Commander sur Etsy » par « Acheter » dans les
 grilles et n'ouvre la politique de sécurité (CSP) aux serveurs Shopify que sur ces pages. `assets/js/shopify-buy.js`

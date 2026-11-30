@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import unicodedata
+import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -96,7 +97,7 @@ KINDS = {
         "caption": "{name} en bois 3D : couches de bois gravées puis superposées dans notre atelier, fabriquée et expédiée depuis la France.",
         "why": [
             "Format carte à collectionner (6,3 × 8,8 cm), relief 3D par superposition de couches de bois",
-            "Un objet de collection original, à exposer ou à offrir, dès 5,99 €",
+            "Un objet de collection original, à exposer, à glisser dans un classeur ou à offrir",
             "Modèle dessiné par nos soins, gravure fine et assemblage soigné",
         ],
         "wood": "Chaque carte est composée de plusieurs couches de bois fin, découpées et gravées puis superposées pour créer la profondeur. Le bois naturel donne à chaque exemplaire des nuances de teinte qui lui sont propres.",
@@ -296,10 +297,60 @@ class Catalogue:
             sp = p.get("shopify") or {}
             if self.shopify and SHOPIFY_ID_RE.match(str(sp.get("product_id", ""))):
                 p["shopify_id"] = str(sp["product_id"])
-                if isinstance(sp.get("price"), (int, float)) and not isinstance(sp.get("price"), bool):
-                    p.setdefault("etsy_price", p["price"])
-                    p["price"] = float(sp["price"])          # le prix affiché est celui payé sur Shopify
+                p["etsy_price"] = p["price"]
+                price = sp.get("price")
+                if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+                    p["price"] = float(price)                 # le prix affiché est celui payé sur Shopify
+                else:
+                    self.drop_shopify(p, "prix Shopify absent ou nul")
         self.by_id = {str(p["listing_id"]): p for p in self.all_products}
+
+    @staticmethod
+    def drop_shopify(p: dict, reason: str) -> None:
+        """L'article garde le lien Etsy (bouton Shopify désactivé) : prix nul, épuisé ou introuvable sur Shopify."""
+        if p.pop("shopify_id", None):
+            p["price"] = p.pop("etsy_price", p["price"])
+            print(f"  Shopify : {p.get('short_title') or p['slug']} -> lien Etsy conservé ({reason})")
+
+    def apply_shopify_live(self) -> None:
+        """Prix et disponibilité lus en direct sur la boutique Shopify (API Storefront publique) au moment du build.
+        En cas d'échec réseau, les prix enregistrés dans data/products.json sont utilisés."""
+        items = [p for p in self.all_products if p.get("shopify_id")]
+        if not items:
+            return
+        ids = ",".join(f'"gid://shopify/Product/{p["shopify_id"]}"' for p in items)
+        query = "{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } } } } }" % ids
+        req = urllib.request.Request(f"https://{self.shopify['domain']}/api/2025-01/graphql.json", data=json.dumps({"query": query}).encode(),
+                                     headers={"Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": self.shopify["token"],
+                                              "User-Agent": "woodenbrothers.fr build"})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                res = json.load(r)
+        except Exception as e:  # noqa: BLE001
+            print(f"  Shopify : données en direct indisponibles ({e}) ; prix enregistrés utilisés")
+            return
+        live = {}
+        for n in (res.get("data") or {}).get("nodes") or []:
+            if n and n.get("id"):
+                live[n["id"].rsplit("/", 1)[-1]] = n
+        for p in items:
+            n = live.get(p["shopify_id"])
+            if not n:
+                self.drop_shopify(p, "produit introuvable sur Shopify")
+                continue
+            try:
+                amount = float(n["priceRange"]["minVariantPrice"]["amount"])
+            except (KeyError, TypeError, ValueError):
+                amount = 0.0
+            if amount <= 0:
+                self.drop_shopify(p, "prix à 0 € sur Shopify")
+            elif not n.get("availableForSale"):
+                self.drop_shopify(p, "épuisé sur Shopify")
+            else:
+                if abs(amount - p["price"]) > 0.001:
+                    print(f"  Shopify : {p.get('short_title') or p['slug']} -> prix mis à jour {p['price']:.2f} € -> {amount:.2f} €")
+                p["price"] = amount
+        print(f"  Shopify : {sum(1 for p in items if p.get('shopify_id'))} article(s) avec bouton d'achat")
 
     def in_category(self, slug: str) -> list:
         return [p for p in self.products if p["category"] == slug]
@@ -671,7 +722,9 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
                        f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a></div></div>'
                        '<p class="product-info__note">Paiement sécurisé sur la page de paiement Shopify : carte bancaire, Apple Pay, Google Pay. Livraison en France métropolitaine. '
                        '<a href="/cgv">Conditions générales de vente</a>. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
-                       f'<p class="product-info__alt">Aussi disponible sur <a href="{esc(etsy_url(p))}" target="_blank" rel="noopener">notre boutique Etsy</a>.</p>')
+                       + ('<div class="notice product-info__perso"><p><strong>Votre personnalisation :</strong> après l\'ajout au panier, indiquez le Pokémon, le texte ou le visuel souhaité dans le champ « Message pour l\'atelier » du panier. Pour une photo ou un logo, envoyez-le à <a href="mailto:contact@woodenbrothers.fr">contact@woodenbrothers.fr</a> avec votre numéro de commande.</p></div>'
+                          if p.get("category") == "personnalise" or p.get("customizable") else "")
+                       + f'<p class="product-info__alt">Aussi disponible sur <a href="{esc(etsy_url(p))}" target="_blank" rel="noopener">notre boutique Etsy</a>.</p>')
     body = f"""<main id="main">
   <div class="container">{breadcrumb(crumbs)}</div>
   <section class="product-hero container">
@@ -864,6 +917,7 @@ def main() -> int:
     global _manifest, _reviews
     data = json.loads(DATA.read_text(encoding="utf-8"))
     cat = Catalogue(data)
+    cat.apply_shopify_live()
     _reviews = load_reviews()
     copy_sources()
     (OUT / "data" / "reviews.json").unlink(missing_ok=True)      # fichier de travail, inutile en ligne

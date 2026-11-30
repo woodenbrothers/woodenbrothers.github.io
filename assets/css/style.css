@@ -636,3 +636,6 @@ p { margin: 0 0 1em; }
 .product-info__alt { margin: -.75rem 0 1.5rem; font-size: .85rem; color: var(--ink-3); }
 .product-info__alt a { color: var(--forest); }
 @media (max-width: 640px) { .product-info__price small { display: block; margin: .4rem 0 0; } }
+.shopify-buy.is-soldout::before { content: "Épuisé sur notre boutique en ligne"; display: block; margin-bottom: .45rem; font-size: .85rem; color: var(--ink-3); }
+.product-info__perso { margin: 0 0 1.25rem; font-size: .9rem; }
+.product-info__perso p { margin: 0; }

@@ -71,6 +71,7 @@
       text: { button: 'Ajouter au panier', outOfStock: 'Épuisé', unavailable: 'Indisponible' }
     },
     cart: {
+      contents: { note: true },
       styles: { button: button },
       text: {
         title: 'Votre panier',
@@ -78,7 +79,7 @@
         button: 'Commander',
         total: 'Sous-total',
         notice: 'Frais de livraison calculés à l’étape suivante.',
-        noteDescription: 'Message pour l’atelier',
+        noteDescription: 'Message pour l’atelier (création sur mesure : Pokémon, texte ou visuel souhaité)',
         closeAccessibilityLabel: 'Fermer le panier'
       }
     },
@@ -97,12 +98,21 @@
       nodes.forEach(function (node) {
         var id = node.getAttribute('data-shopify-product') || '';
         if (!ID_RE.test(id)) return;
-        var mount = document.createElement('div');
-        mount.className = 'shopify-buy__mount';
-        node.appendChild(mount);
-        Promise.resolve(ui.createComponent('product', { id: id, node: mount, moneyFormat: MONEY, options: OPTIONS }))
-          .then(function () { node.classList.add('is-ready'); })
-          .catch(function () { mount.remove(); });
+        var mount = null;
+        /* Stock vérifié auprès de Shopify avant d'afficher le bouton : un article épuisé depuis la dernière
+           mise à jour du site garde le lien Etsy au lieu d'un bouton « Épuisé ». */
+        client.product.fetch('gid://shopify/Product/' + id).then(function (product) {
+          if (!product) throw new Error('produit introuvable sur Shopify');
+          if (product.availableForSale === false) { node.classList.add('is-soldout'); return null; }
+          mount = document.createElement('div');
+          mount.className = 'shopify-buy__mount';
+          node.appendChild(mount);
+          return Promise.resolve(ui.createComponent('product', { id: id, node: mount, moneyFormat: MONEY, options: OPTIONS }))
+            .then(function () { node.classList.add('is-ready'); });
+        }).catch(function (err) {
+          if (window.console) console.warn('[shopify-buy] bouton indisponible :', err);
+          if (mount) mount.remove();
+        });
       });
     }).catch(function () { /* Shopify indisponible : le lien Etsy reste affiché */ });
   }
