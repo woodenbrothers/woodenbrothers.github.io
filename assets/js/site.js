@@ -161,12 +161,14 @@
   /* ---------- stock et prix Shopify en direct sur les cartes ---------- */
   WB.shopifyLive = {};
   WB.withLive = function (p) {
-    var live = p && p.shopify_id ? WB.shopifyLive[String(p.shopify_id)] : null;
-    if (!live) return p;
+    if (!p || !p.shopify_id) return p;
+    var live = WB.shopifyLive[String(p.shopify_id)];
     var q = Object.assign({}, p);
+    /* « Dernier exemplaire » uniquement d'après une lecture du stock en direct, jamais d'après la publication */
+    q.stock = live && live.stockKnown ? live.stock : (p.sold_out ? 0 : null);
+    if (!live) return q;
     q.price = live.price;
     q.sold_out = live.soldOut;
-    if (live.stockKnown) q.stock = live.stock;
     if (live.soldOut) q.stock = 0;
     return q;
   };
@@ -249,7 +251,24 @@
         live.stock = total === 1 ? 1 : null;
       });
       $$('.product-card[data-shopify-id]').forEach(updateShopifyCard);
+      refreshQuickviewBadge();
     });
+  }
+
+  /* Aperçu rapide déjà ouvert : badge de la photo mis à jour après la lecture en direct (photo et focus conservés) */
+  function refreshQuickviewBadge() {
+    if (!dialog || !dialog.open || !current || !current.shopify_id) return;
+    WB.catalogue().then(function (data) {
+      var p = data.byId[String(current.listing_id)];
+      var main = $('.modal__main', dialog);
+      if (!p || !main) return;
+      var b = WB.badges(WB.withLive(p));
+      var el = $('.badge', main);
+      if (!b.length) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('span'); main.insertBefore(el, $('.modal__nav', main)); }
+      el.className = 'badge ' + b[0][1];
+      el.textContent = b[0][0];
+    }).catch(function () {});
   }
   function refreshShopifyCards() {
     if (!$('.product-card[data-shopify-id]') || !window.fetch) return;
@@ -278,6 +297,7 @@
           if (n.availableForSale && vids.length && vids.every(function (v) { return VARIANT_GID_RE.test(v || ''); })) toProbe[id] = vids;
         });
         $$('.product-card[data-shopify-id]').forEach(updateShopifyCard);
+        refreshQuickviewBadge();
         return probeCardStock(api, headers, toProbe);
       });
     }).catch(function () { /* hors ligne : cartes telles que publiées */ });

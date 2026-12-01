@@ -282,8 +282,15 @@
     });
   }
 
+  /* SDK Shopify non chargé (bloqué, panne) : lien, prix et mentions Etsy ; un article publié épuisé le reste */
+  function fallbackAll() {
+    nodes.forEach(function (n) {
+      if (!n.classList.contains('is-soldout') && !n.classList.contains('is-ready') && !n.classList.contains('is-etsy')) useEtsy(n);
+    });
+  }
+
   function init() {
-    if (!window.ShopifyBuy || !window.ShopifyBuy.UI) return;
+    if (!window.ShopifyBuy || !window.ShopifyBuy.UI) { fallbackAll(); return; }
     var client = window.ShopifyBuy.buildClient({ domain: domain, storefrontAccessToken: token });
     window.ShopifyBuy.UI.onReady(client).then(function (ui) {
       nodes.forEach(function (node) {
@@ -321,12 +328,13 @@
           useEtsy(node);
         });
       });
-    }).catch(function () { /* Shopify indisponible : le lien Etsy reste affiché */ });
+    }).catch(fallbackAll);                                  /* Shopify indisponible : lien Etsy */
   }
 
   var script = document.createElement('script');
   script.src = SDK_URL;
   script.async = true;
   script.onload = init;
+  script.onerror = fallbackAll;
   document.head.appendChild(script);
 })();
