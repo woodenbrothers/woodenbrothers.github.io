@@ -429,7 +429,7 @@ p { margin: 0 0 1em; }
 .prose h3 { font-size: 1.25rem; margin-top: 1.75rem; }
 .prose p, .prose li { color: var(--ink-2); }
 .prose p.intro { font-size: 1.15rem; color: var(--ink); }
-.prose a:not(.btn) { color: var(--forest); text-decoration: underline; text-underline-offset: 3px; }
+.prose a:where(:not(.btn)) { color: var(--forest); text-decoration: underline; text-underline-offset: 3px; }
 .prose ul { padding-left: 1.3rem; }
 .prose li { margin-bottom: .35rem; }
 .prose li::marker { color: var(--wood-2); }

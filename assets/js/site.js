@@ -262,7 +262,16 @@
       var p = data.byId[String(current.listing_id)];
       var main = $('.modal__main', dialog);
       if (!p || !main) return;
-      var b = WB.badges(WB.withLive(p));
+      var q = WB.withLive(p);
+      if (q.sold_out !== current.sold_out || q.price !== current.price) {
+        /* disponibilité ou prix changés : boutons, prix et mention redessinés (photo affichée conservée) */
+        var idx = currentIndex;
+        WB.openProduct(p, data);
+        if (idx) showImage(idx);
+        return;
+      }
+      current = q;
+      var b = WB.badges(q);
       var el = $('.badge', main);
       if (!b.length) { if (el) el.remove(); return; }
       if (!el) { el = document.createElement('span'); main.insertBefore(el, $('.modal__nav', main)); }
