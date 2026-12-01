@@ -24,6 +24,8 @@
   var domain = nodes[0].getAttribute('data-shopify-domain') || '';
   var token = nodes[0].getAttribute('data-shopify-token') || '';
   if (!DOMAIN_RE.test(domain) || !TOKEN_RE.test(token)) return;
+  var inventoryToken = nodes[0].getAttribute('data-shopify-inventory-token') || '';
+  if (!TOKEN_RE.test(inventoryToken)) inventoryToken = '';
 
   /* Aucun cookie sur woodenbrothers.fr : les écritures de cookies sont ignorées sur ces pages. */
   try {
@@ -101,7 +103,8 @@
 
   /* Repli sur Etsy (épuisé ou prix nul sur Shopify, ou Shopify injoignable) : prix et mentions Etsy */
   function useEtsy(node) {
-    node.classList.add('is-soldout');
+    node.classList.remove('is-soldout');
+    node.classList.add('is-etsy');
     var info = node.closest('.product-info');
     if (!info) return;
     info.classList.add('is-etsy-fallback');
@@ -113,6 +116,39 @@
       small.textContent = node.getAttribute('data-etsy-shipping') || '';
       price.appendChild(small);
     }
+  }
+
+  /* Libellé de stock sous le prix : « Épuisé pour le moment » / « Plus qu'un exemplaire en stock » */
+  function setStockLabel(node, text) {
+    var info = node.closest('.product-info');
+    var label = info && info.querySelector('[data-stock-label]');
+    if (!label) return;
+    label.textContent = text || '';
+    label.classList.toggle('is-empty', !text);
+  }
+
+  function setSoldOut(node, soldOut) {
+    node.classList.toggle('is-soldout', soldOut);
+    var info = node.closest('.product-info');
+    var label = info && info.querySelector('[data-stock-label]');
+    if (soldOut) setStockLabel(node, 'Épuisé pour le moment');
+    else if (label && /Épuisé/.test(label.textContent || '')) setStockLabel(node, '');
+  }
+
+  /* Quantité en stock (jeton avec la permission de lecture de l'inventaire uniquement) */
+  function liveStock(id) {
+    if (!inventoryToken || !window.fetch) return Promise.resolve(null);
+    var query = '{ product(id: "gid://shopify/Product/' + id + '") { variants(first: 20) { nodes { availableForSale quantityAvailable } } } }';
+    return window.fetch('https://' + domain + '/api/2025-01/graphql.json', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': inventoryToken },
+      body: JSON.stringify({ query: query })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      var nodes = (((res || {}).data || {}).product || {}).variants;
+      var counts = ((nodes && nodes.nodes) || []).filter(function (v) { return v && v.availableForSale; }).map(function (v) { return v.quantityAvailable; });
+      if (!counts.length || counts.some(function (c) { return typeof c !== 'number'; })) return null;
+      return counts.reduce(function (a, b) { return a + b; }, 0);
+    }).catch(function () { return null; });
   }
 
   function sellableVariant(product) {
@@ -198,8 +234,17 @@
            mise à jour du site garde le lien Etsy au lieu d'un bouton « Épuisé ». */
         client.product.fetch('gid://shopify/Product/' + id).then(function (product) {
           if (!product) throw new Error('produit introuvable sur Shopify');
+          var priced = (product.variants || []).some(function (v) {
+            return parseFloat(v && v.price && (v.price.amount != null ? v.price.amount : v.price)) > 0;
+          });
+          if (!priced) { useEtsy(node); return null; }                     /* prix nul : erreur de saisie, lien Etsy */
           var variant = sellableVariant(product);
-          if (product.availableForSale === false || !variant) { useEtsy(node); return null; }
+          if (product.availableForSale === false || !variant) { setSoldOut(node, true); return null; }
+          setSoldOut(node, false);
+          liveStock(id).then(function (qty) {
+            if (qty === null) return;
+            setStockLabel(node, qty === 1 ? 'Plus qu’un exemplaire en stock' : '');
+          });
           if (node.hasAttribute('data-shopify-custom')) { setupCustom(node, client, ui, variant); return null; }
           mount = document.createElement('div');
           mount.className = 'shopify-buy__mount';

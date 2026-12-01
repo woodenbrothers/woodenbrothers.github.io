@@ -636,7 +636,6 @@ p { margin: 0 0 1em; }
 .product-info__alt { margin: -.75rem 0 1.5rem; font-size: .85rem; color: var(--ink-3); }
 .product-info__alt a { color: var(--forest); }
 @media (max-width: 640px) { .product-info__price small { display: block; margin: .4rem 0 0; } }
-.shopify-buy.is-soldout::before { content: "Épuisé sur notre boutique en ligne"; display: block; margin-bottom: .45rem; font-size: .85rem; color: var(--ink-3); }
 .product-info__perso { margin: 0 0 1.25rem; font-size: .9rem; }
 .product-info__perso p { margin: 0; }
 .etsy-only { display: none; }
@@ -689,3 +688,12 @@ textarea.perso-form__input { resize: vertical; min-height: 5.5rem; }
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) {
   .site-header, .toolbar { transition: none; }
 }
+
+/* ---------- Stock Shopify : épuisé, dernier exemplaire ---------- */
+.shopify-buy.is-soldout .shopify-buy__fallback, .shopify-buy.is-soldout .shopify-buy__mount, .shopify-buy.is-soldout .perso-form { display: none; }
+.shopify-buy__soldout { display: none; }
+.shopify-buy.is-soldout .shopify-buy__soldout { display: grid; gap: .75rem; justify-items: start; }
+.shopify-buy__soldout p { margin: 0; color: var(--ink-2); font-size: .95rem; }
+.product-info__stock { margin: -.75rem 0 1rem; font-size: .9rem; font-weight: 700; color: #b3261e; }
+.product-info__stock.is-empty { display: none; }
+.btn--disabled { opacity: .6; cursor: not-allowed; pointer-events: none; }

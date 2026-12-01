@@ -105,9 +105,12 @@ paiement gérés par Shopify). Dans `data/products.json` :
 
 À chaque construction du site, le build lit en direct sur Shopify le prix et la disponibilité de chaque article
 (le `price` enregistré ne sert que si Shopify ne répond pas) : le prix affiché partout est celui payé sur Shopify.
-Garde-fous : un article à 0 €, épuisé ou introuvable sur Shopify garde automatiquement son lien Etsy (le build
-l'indique dans son journal), et si un article s'épuise entre deux mises à jour, la page affiche le lien Etsy au lieu
-d'un bouton « Épuisé ». « Livraison offerte » ne s'affiche pour un article Shopify que si `"free_shipping": true` figure dans son bloc
+Stock : un article épuisé sur Shopify s'affiche « Épuisé » (cartes, page, aperçu rapide, données Google) avec un
+bouton « Être prévenu de son retour » ; la page vérifie aussi le stock en direct à chaque visite. « Dernier
+exemplaire » s'affiche quand il n'en reste qu'un : cela demande un jeton Storefront avec la permission de lecture de
+l'inventaire (`unauthenticated_read_product_inventory`), à placer dans `shop.shopify.inventory_token`, et le suivi
+des quantités activé sur le produit dans Shopify. Garde-fou : un article à 0 € ou introuvable sur Shopify garde son
+lien Etsy (le build l'indique dans son journal). « Livraison offerte » ne s'affiche pour un article Shopify que si `"free_shipping": true` figure dans son bloc
 `shopify` (le réglage Etsy est ignoré). Pour les créations sur mesure, la page affiche un formulaire (Pokémon souhaité, ou texte / visuel) obligatoire
 avant l'ajout au panier : la demande est attachée à l'article et apparaît dans la commande Shopify, sous le produit. Le site est reconstruit à chaque push sur `main` ;
 après un changement de prix sur Shopify, relancez « Deploy static content to Pages » dans l'onglet Actions.

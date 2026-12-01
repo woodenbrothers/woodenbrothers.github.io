@@ -141,7 +141,9 @@
 
   WB.badges = function (p) {
     var b = [];
-    if (p.quantity === 1) b.push(['Dernier exemplaire', 'badge--alert']);
+    if (p.sold_out) b.push(['Épuisé', 'badge--alert']);
+    else if (p.shopify_id) { if (p.stock === 1) b.push(['Dernier exemplaire', 'badge--alert']); }
+    else if (p.quantity === 1) b.push(['Dernier exemplaire', 'badge--alert']);
     if (p.free_shipping) b.push(['Livraison offerte', 'badge--wood']);
     if (p.category === 'personnalise' || p.customizable) b.push(['Sur mesure', '']);
     return b;
@@ -182,7 +184,9 @@
         '</div>' +
         '<div class="product-card__actions">' +
           '<a class="btn btn--secondary btn--sm" href="' + url + '">Détails</a>' +
-          (WB.isShopify(p)
+          (WB.isShopify(p) && p.sold_out
+            ? '<span class="btn btn--secondary btn--sm btn--disabled" aria-disabled="true">Épuisé</span>'
+            : WB.isShopify(p)
             ? '<a class="btn btn--primary btn--sm" href="' + url + '">Acheter</a>'
             : '<a class="btn btn--primary btn--sm" href="' + esc(WB.etsyUrl(p)) + '" target="_blank" rel="noopener">Commander sur Etsy</a>') +
         '</div>' +
@@ -255,7 +259,10 @@
           (p.description ? '<p class="modal__desc">' + esc(p.description) + '</p>' : '') +
           (p.details && p.details.length ? '<ul class="modal__details">' + p.details.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
           '<div class="modal__actions">' +
-            (WB.isShopify(p)
+            (WB.isShopify(p) && p.sold_out
+              ? '<span class="btn btn--secondary btn--lg btn--disabled" aria-disabled="true">Épuisé</span>' +
+                '<a class="btn btn--primary btn--lg" href="mailto:contact@woodenbrothers.fr?subject=' + encodeURIComponent('Retour en stock : ' + (p.short_title || p.title)) + '">Être prévenu de son retour</a>'
+              : WB.isShopify(p)
               ? (location.pathname.indexOf('/creations/' + p.slug) === 0
                   ? '<button type="button" class="btn btn--primary btn--lg" data-modal-close>Ajouter au panier sur la page</button>'
                   : '<a class="btn btn--primary btn--lg" href="' + esc(WB.pageUrl(p)) + '">Acheter</a>')

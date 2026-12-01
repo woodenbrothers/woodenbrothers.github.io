@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -280,6 +281,8 @@ class Catalogue:
         sh = self.shop.get("shopify") or {}
         ok = SHOPIFY_DOMAIN_RE.match(str(sh.get("domain", ""))) and SHOPIFY_TOKEN_RE.match(str(sh.get("storefront_token", "")))
         self.shopify = {"domain": sh["domain"], "token": sh["storefront_token"]} if ok else None
+        if self.shopify and SHOPIFY_TOKEN_RE.match(str(sh.get("inventory_token", ""))):
+            self.shopify["inventory_token"] = sh["inventory_token"]   # permission « unauthenticated_read_product_inventory »
         for c in self.categories + self.virtual:
             c["slug"] = safe_slug(c.get("slug", ""), c.get("name", "collection"))
         used = set()
@@ -323,9 +326,12 @@ class Catalogue:
         if not items:
             return
         ids = ",".join(f'"gid://shopify/Product/{p["shopify_id"]}"' for p in items)
-        query = "{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } } } } }" % ids
+        stock_fields = " variants(first: 20) { nodes { availableForSale quantityAvailable } }" if self.shopify.get("inventory_token") else ""
+        query = ("{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } }%s } } }"
+                 % (ids, stock_fields))
+        token = self.shopify.get("inventory_token") or self.shopify["token"]
         req = urllib.request.Request(f"https://{self.shopify['domain']}/api/2025-01/graphql.json", data=json.dumps({"query": query}).encode(),
-                                     headers={"Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": self.shopify["token"],
+                                     headers={"Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": token,
                                               "User-Agent": "woodenbrothers.fr build"})
         try:
             with urllib.request.urlopen(req, timeout=25) as r:
@@ -351,14 +357,29 @@ class Catalogue:
                 amount = 0.0
             if amount <= 0:
                 self.drop_shopify(p, "prix à 0 € sur Shopify")
-            elif not n.get("availableForSale"):
-                self.drop_shopify(p, "épuisé sur Shopify")
-            else:
-                if abs(amount - p["price"]) > 0.001:
-                    print(f"  Shopify : {p.get('short_title') or p['slug']} -> prix mis à jour {p['price']:.2f} € -> {amount:.2f} €")
-                p["price"] = amount
-                p.pop("_shopify_unpriced", None)
-        print(f"  Shopify : {sum(1 for p in items if p.get('shopify_id'))} article(s) avec bouton d'achat")
+                continue
+            if abs(amount - p["price"]) > 0.001:
+                print(f"  Shopify : {p.get('short_title') or p['slug']} -> prix mis à jour {p['price']:.2f} € -> {amount:.2f} €")
+            p["price"] = amount
+            p.pop("_shopify_unpriced", None)
+            if not n.get("availableForSale"):
+                p["sold_out"] = True                      # affiché « Épuisé » (cartes, page, aperçu, données structurées)
+                p["stock"] = 0
+                print(f"  Shopify : {p.get('short_title') or p['slug']} -> épuisé")
+                continue
+            p.pop("sold_out", None)
+            qty = None
+            variants = ((n.get("variants") or {}).get("nodes") or []) if isinstance(n.get("variants"), dict) else []
+            counts = [v.get("quantityAvailable") for v in variants if v and v.get("availableForSale")]
+            if counts and all(isinstance(c, int) for c in counts):
+                qty = max(0, sum(counts))
+            p["stock"] = qty                              # None = quantité inconnue (permission absente ou stock non suivi)
+            if qty == 1:
+                print(f"  Shopify : {p.get('short_title') or p['slug']} -> dernier exemplaire")
+        active = [p for p in items if p.get("shopify_id")]
+        print(f"  Shopify : {sum(1 for p in active if not p.get('sold_out'))} article(s) avec bouton d'achat, "
+              f"{sum(1 for p in active if p.get('sold_out'))} épuisé(s)"
+              + ("" if self.shopify.get("inventory_token") else " ; quantités non lues (jeton sans permission d'inventaire)"))
 
     def in_category(self, slug: str) -> list:
         return [p for p in self.products if p["category"] == slug]
@@ -384,7 +405,12 @@ class Catalogue:
 
 def badges(p: dict) -> list:
     b = []
-    if p.get("quantity") == 1:
+    if p.get("sold_out"):
+        b.append(("Épuisé", "badge--alert"))
+    elif p.get("shopify_id"):
+        if p.get("stock") == 1:
+            b.append(("Dernier exemplaire", "badge--alert"))
+    elif p.get("quantity") == 1:
         b.append(("Dernier exemplaire", "badge--alert"))
     if p.get("free_shipping"):
         b.append(("Livraison offerte", "badge--wood"))
@@ -419,7 +445,8 @@ def product_card(p: dict, cat: Catalogue, show_category=True, reveal=True, eager
         "</div>"
         f'<div class="product-card__actions">'
         f'<a class="btn btn--secondary btn--sm" href="{p["page_url"]}">Détails</a>'
-        + (f'<a class="btn btn--primary btn--sm" href="{p["page_url"]}">Acheter</a>' if p.get("shopify_id") else
+        + ('<span class="btn btn--secondary btn--sm btn--disabled" aria-disabled="true">Épuisé</span>' if p.get("shopify_id") and p.get("sold_out") else
+           f'<a class="btn btn--primary btn--sm" href="{p["page_url"]}">Acheter</a>' if p.get("shopify_id") else
            f'<a class="btn btn--primary btn--sm" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy</a>')
         + "</div></article>"
     )
@@ -651,6 +678,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
 
     unavailable = p.get("status") == "unavailable"
     shopify = bool(p.get("shopify_id") and cat.shopify and not unavailable)
+    sold_out = bool(shopify and p.get("sold_out"))
     reviews_html = (reviews_section(cat, 3, listing_ids={str(p["listing_id"])}, title="Avis sur <em>cette création</em>", show_product=False)
                     or reviews_section(cat, 3, title="Ce que disent <em>nos clients</em>", lead="Avis déposés sur notre boutique Etsy, toutes créations confondues."))
     product_ld = {
@@ -670,7 +698,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
             "url": SITE + p["page_url"] if shopify else etsy_url(p),
             "priceCurrency": p.get("currency", "EUR"),
             "price": f"{float(p['price']):.2f}",
-            "availability": "https://schema.org/OutOfStock" if unavailable else "https://schema.org/InStock",
+            "availability": "https://schema.org/OutOfStock" if unavailable or sold_out else "https://schema.org/InStock",
             "itemCondition": "https://schema.org/NewCondition",
             "seller": {"@type": "Organization", "name": BRAND, "url": SITE + "/"},
         },
@@ -733,6 +761,8 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
         elif p["kind"] == "carte" and len(why) > 2:
             why[2] = "Votre Pokémon dessiné par nos soins, gravure fine et assemblage soigné"
         faq = [qa for qa in faq if qa[0] not in ("Le motif peut-il être personnalisé ?", "Puis-je demander un autre Pokémon ?")]
+    stock_text = "Épuisé pour le moment" if sold_out else ("Plus qu'un exemplaire en stock" if shopify and p.get("stock") == 1 else "")
+    stock_label = (f'<p class="product-info__stock{"" if stock_text else " is-empty"}" data-stock-label>{esc(stock_text)}</p>' if shopify else "")
     shopify_cta = ""
     if shopify:
         etsy_price_txt = price_fmt(p.get("etsy_price", p["price"]), p.get("currency", "EUR"))
@@ -757,8 +787,13 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
                           '<button type="submit" class="btn btn--primary btn--lg perso-form__submit">Ajouter au panier</button>'
                           f'<p class="perso-form__done" role="status" hidden></p>{after}</form>')
         shopify_cta = (
-            f'<div class="product-info__cta"><div class="shopify-buy{" shopify-buy--custom" if customizable else ""}" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}" data-etsy-price="{esc(etsy_price_txt)}" data-etsy-shipping="{esc(etsy_ship_txt)}"{" data-shopify-custom" if customizable else ""}>'
-            f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a>{perso_form}</div></div>'
+            f'<div class="product-info__cta"><div class="shopify-buy{" shopify-buy--custom" if customizable else ""}{" is-soldout" if sold_out else ""}" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}"'
+            + (f' data-shopify-inventory-token="{esc(cat.shopify["inventory_token"])}"' if cat.shopify.get("inventory_token") else "")
+            + f' data-etsy-price="{esc(etsy_price_txt)}" data-etsy-shipping="{esc(etsy_ship_txt)}"{" data-shopify-custom" if customizable else ""}>'
+            f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a>'
+            f'<div class="shopify-buy__soldout"><p>Nous en refabriquons régulièrement : écrivez-nous pour être prévenu de son retour.</p>'
+            f'<a class="btn btn--secondary btn--lg" href="mailto:contact@woodenbrothers.fr?subject={urllib.parse.quote("Retour en stock : " + name)}">Être prévenu de son retour</a></div>'
+            f'{perso_form}</div></div>'
             '<p class="product-info__note shopify-only">Paiement sécurisé sur la page de paiement Shopify : carte bancaire, Apple Pay, Google Pay. Livraison en France métropolitaine. '
             '<a href="/cgv">Conditions générales de vente</a>. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
             '<p class="product-info__note etsy-only">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
@@ -777,6 +812,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
       <p class="product-info__sub">{esc(kind["subtitle"])}</p>
       {review_summary(cat, " review-strip--product")}
       <p class="product-info__price">{esc(price_fmt(p["price"], p.get("currency", "EUR")))} <small>{"Livraison offerte" if p.get("free_shipping") else ("Frais de livraison calculés à la commande" if shopify else "Frais de livraison calculés sur Etsy")}</small></p>
+      {stock_label}
       {('<div class="notice"><p><strong>Momentanément indisponible.</strong> Cette création n\'est pas en stock pour le moment. <a href="/contact">Contactez-nous</a> pour être prévenu de son retour ou pour une fabrication à la demande.</p></div>') if unavailable else ''}
       {shopify_cta if shopify else etsy_cta}
       <div class="prose product-info__desc">
@@ -1087,7 +1123,7 @@ def main() -> int:
         lines.append(f"- [{col['name']}]({SITE}/collections/{col['slug']}/) : {len(items)} création(s). {truncate(col.get('tagline') or '', 120)}")
     lines += ["", "## Créations (prix indicatifs, TVA non applicable ; achat sur le site ou sur Etsy)", ""]
     for p in cat.products:
-        lines.append(f"- [{p.get('short_title') or p['title']}]({SITE}{p['page_url']}) : {price_fmt(p['price'])}{' (achat sur le site)' if p.get('shopify_id') else ' (achat sur Etsy)'}. {truncate(p.get('description', ''), 160)}")
+        lines.append(f"- [{p.get('short_title') or p['title']}]({SITE}{p['page_url']}) : {price_fmt(p['price'])}{' (épuisé pour le moment)' if p.get('sold_out') else ' (achat sur le site)' if p.get('shopify_id') else ' (achat sur Etsy)'}. {truncate(p.get('description', ''), 160)}")
     lines += ["", "## Pages utiles", "", f"- [L'atelier]({SITE}/a-propos)", f"- [Contact]({SITE}/contact)", f"- [Questions fréquentes]({SITE}/#faq)"]
     for url, _ in html_pages(ROOT):
         if url.startswith("/journal/"):
