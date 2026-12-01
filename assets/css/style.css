@@ -642,3 +642,50 @@ p { margin: 0 0 1em; }
 .etsy-only { display: none; }
 .is-etsy-fallback .shopify-only { display: none; }
 .is-etsy-fallback .etsy-only { display: block; }
+
+/* ---------- Formulaire de personnalisation (créations sur mesure) ---------- */
+.shopify-buy--custom { flex: 1 1 100%; max-width: 460px; }
+.perso-form { display: grid; gap: .45rem; padding: 1.1rem 1.2rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--wood); border-radius: var(--radius-sm); }
+.perso-form[hidden] { display: none; }
+.perso-form__title { margin: 0 0 .25rem; font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); }
+.perso-form__label { font-weight: 600; font-size: .92rem; color: var(--ink); margin-top: .35rem; }
+.perso-form__req, .perso-form__opt { font-weight: 400; color: var(--ink-3); font-size: .85rem; }
+.perso-form__input { width: 100%; font: inherit; font-size: 1rem; padding: .7rem .85rem; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: #fff; color: var(--ink); }
+.perso-form__input:focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px rgba(47, 91, 55, .15); }
+.perso-form__input[aria-invalid="true"] { border-color: #b3261e; }
+textarea.perso-form__input { resize: vertical; min-height: 5.5rem; }
+.perso-form__error { margin: .2rem 0 0; color: #b3261e; font-size: .88rem; }
+.perso-form__submit { margin-top: .6rem; justify-self: start; }
+.perso-form__done { margin: .2rem 0 0; color: var(--forest); font-weight: 600; font-size: .9rem; }
+.perso-form__help { margin: .4rem 0 0; font-size: .85rem; color: var(--ink-3); }
+.perso-form__help a { color: var(--forest); }
+
+/* ---------- Mobile : en-tête qui se rabat, barre de filtres et titres compacts ---------- */
+@media (max-width: 960px) {
+  .site-header { transition: transform .3s ease, border-color .3s, box-shadow .3s; }
+  body.header-hidden .site-header { transform: translateY(-100%); }
+  .toolbar { transition: transform .3s ease; }
+  body.header-hidden .toolbar { transform: translateY(calc(-100% - var(--header-h))); }
+}
+@media (max-width: 760px) {
+  .toolbar { padding: .45rem 0; }
+  .toolbar__inner { flex-wrap: nowrap; gap: .5rem; }
+  .chips { flex-basis: auto; }
+  .chip { padding: .38rem .8rem; font-size: .82rem; }
+  .toolbar__sort { margin-left: 0; }
+  .toolbar__sort label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .toolbar__sort .select { max-width: 8.5rem; padding-top: .4rem; padding-bottom: .4rem; font-size: .82rem; }
+  .page-head { padding: 1.4rem 0 1.25rem; }
+  .page-head h1 { font-size: 1.8rem; margin-bottom: .5rem; }
+  .page-head .eyebrow { display: none; }
+  .page-head .breadcrumb { margin-bottom: .6rem; }
+  .page-head__lead { font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .page-head__actions { display: none; }
+  .page-head .review-strip { margin-top: .6rem; font-size: .85rem; }
+  .catalogue-head { margin-bottom: .9rem; }
+  .catalogue-head h2 { font-size: 1.3rem; }
+  .toolbar + .section--tight { padding-top: 1.1rem; }
+}
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .site-header, .toolbar { transition: none; }
+}

@@ -6,6 +6,9 @@
    sont ignorés, et ses envois de statistiques sont bloqués par la CSP.
    Le panier est mémorisé dans le navigateur (stockage local), ce qui est
    strictement nécessaire au service demandé.
+   Créations sur mesure : le formulaire de la page ajoute l'article au panier
+   avec la personnalisation attachée à la ligne (propriétés de ligne Shopify),
+   visible dans la commande, sous le produit.
    ===================================================================== */
 (function () {
   'use strict';
@@ -71,7 +74,6 @@
       text: { button: 'Ajouter au panier', outOfStock: 'Épuisé', unavailable: 'Indisponible' }
     },
     cart: {
-      contents: { note: true },
       styles: { button: button },
       text: {
         title: 'Votre panier',
@@ -79,7 +81,6 @@
         button: 'Commander',
         total: 'Sous-total',
         notice: 'Frais de livraison calculés à l’étape suivante.',
-        noteDescription: 'Message pour l’atelier (création sur mesure : Pokémon, texte ou visuel souhaité)',
         closeAccessibilityLabel: 'Fermer le panier'
       }
     },
@@ -114,6 +115,77 @@
     }
   }
 
+  function sellableVariant(product) {
+    return (product.variants || []).filter(function (v) {
+      var amount = parseFloat(v && v.price && (v.price.amount != null ? v.price.amount : v.price));
+      return v && v.available !== false && amount > 0;
+    })[0] || null;
+  }
+
+  /* Création sur mesure : ajout au panier Shopify avec la personnalisation attachée à la ligne */
+  function setupCustom(node, client, ui, variant) {
+    var form = node.querySelector('[data-perso-form]');
+    if (!form) { useEtsy(node); return; }
+    var error = form.querySelector('.perso-form__error');
+    var done = form.querySelector('.perso-form__done');
+    var submit = form.querySelector('.perso-form__submit');
+    var main = form.querySelector('[name="main"]');
+    form.hidden = false;
+    node.classList.add('is-ready');
+
+    main.addEventListener('input', function () { error.hidden = true; main.removeAttribute('aria-invalid'); done.hidden = true; });
+    function cart() { return ((ui.components && ui.components.cart) || [])[0] || null; }
+    Promise.resolve(ui.createCart({ moneyFormat: MONEY, options: OPTIONS })).catch(function () {});
+
+    function render(c, checkout) {
+      c.model = checkout;
+      if (typeof c.updateCache === 'function') c.updateCache(checkout.lineItems);
+      c.view.render();
+      (c.toggles || []).forEach(function (t) { t.view.render(); });
+      if (typeof c.open === 'function') c.open();
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var value = (main.value || '').trim();
+      if (!value) { error.hidden = false; main.setAttribute('aria-invalid', 'true'); main.focus(); return; }
+      error.hidden = true; main.removeAttribute('aria-invalid');
+      var attrs = [];
+      Array.prototype.forEach.call(form.querySelectorAll('[data-attr]'), function (el) {
+        var v = (el.value || '').trim();
+        if (v) attrs.push({ key: el.getAttribute('data-attr'), value: v.slice(0, 300) });
+      });
+      /* Le SDK attend « customAttributes » pour un ajout à un panier existant, « attributes » à la création */
+      var addItem = { variantId: variant.id, quantity: 1, customAttributes: attrs };
+      var newItem = { variantId: variant.id, quantity: 1, attributes: attrs };
+      submit.disabled = true;
+      var c = cart();
+      var request;
+      if (c && c.view && typeof c.view.render === 'function') {
+        request = c.model
+          ? client.checkout.addLineItems(c.model.id, [addItem]).then(function (checkout) { render(c, checkout); })
+          : client.checkout.create({ lineItems: [newItem] }).then(function (checkout) {
+              try { if (c.localStorageCheckoutKey) localStorage.setItem(c.localStorageCheckoutKey, checkout.id); } catch (err) { /* stockage indisponible */ }
+              render(c, checkout);
+            });
+      } else {
+        /* Panier indisponible : paiement direct de cet article, personnalisation comprise */
+        request = client.checkout.create({ lineItems: [newItem] }).then(function (checkout) {
+          window.location.href = checkout.webUrl || checkout.checkoutUrl;
+        });
+      }
+      request.then(function () {
+        done.textContent = 'Ajouté au panier : ' + attrs.map(function (a) { return a.value; }).join(' · ');
+        done.hidden = false;
+        form.reset();
+      }).catch(function (err) {
+        if (window.console) console.warn('[shopify-buy] ajout impossible :', err);
+        error.textContent = 'L’ajout au panier a échoué. Réessayez, ou écrivez-nous à contact@woodenbrothers.fr.';
+        error.hidden = false;
+      }).then(function () { submit.disabled = false; });
+    });
+  }
+
   function init() {
     if (!window.ShopifyBuy || !window.ShopifyBuy.UI) return;
     var client = window.ShopifyBuy.buildClient({ domain: domain, storefrontAccessToken: token });
@@ -126,11 +198,9 @@
            mise à jour du site garde le lien Etsy au lieu d'un bouton « Épuisé ». */
         client.product.fetch('gid://shopify/Product/' + id).then(function (product) {
           if (!product) throw new Error('produit introuvable sur Shopify');
-          var sellable = (product.variants || []).some(function (v) {
-            var amount = parseFloat(v && v.price && (v.price.amount != null ? v.price.amount : v.price));
-            return v && v.available !== false && amount > 0;
-          });
-          if (product.availableForSale === false || !sellable) { useEtsy(node); return null; }
+          var variant = sellableVariant(product);
+          if (product.availableForSale === false || !variant) { useEtsy(node); return null; }
+          if (node.hasAttribute('data-shopify-custom')) { setupCustom(node, client, ui, variant); return null; }
           mount = document.createElement('div');
           mount.className = 'shopify-buy__mount';
           node.appendChild(mount);

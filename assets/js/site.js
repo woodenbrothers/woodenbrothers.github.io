@@ -56,9 +56,21 @@
     var toggle = $('.nav-toggle');
     var nav = $('#nav');
     if (header) {
-      var onScroll = function () { header.classList.toggle('is-scrolled', window.scrollY > 8); };
+      /* Sur mobile, l'en-tête (et la barre de filtres) se rabat en descendant et revient en remontant */
+      var lastY = window.scrollY, ticking = false;
+      var mobile = window.matchMedia('(max-width: 960px)');
+      var onScroll = function () {
+        var y = window.scrollY;
+        header.classList.toggle('is-scrolled', y > 8);
+        var hide = mobile.matches && y > 140 && y > lastY + 4 && !document.body.classList.contains('nav-open');
+        var show = !mobile.matches || y < lastY - 4 || y <= 140;
+        if (hide) document.body.classList.add('header-hidden');
+        else if (show) document.body.classList.remove('header-hidden');
+        lastY = y; ticking = false;
+      };
       onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('scroll', function () { if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); } }, { passive: true });
+      header.addEventListener('focusin', function () { document.body.classList.remove('header-hidden'); });
     }
     if (!toggle || !nav) return;
     var backdrop = document.createElement('div');

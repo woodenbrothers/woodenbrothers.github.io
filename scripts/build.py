@@ -737,18 +737,31 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
     if shopify:
         etsy_price_txt = price_fmt(p.get("etsy_price", p["price"]), p.get("currency", "EUR"))
         etsy_ship_txt = "Livraison offerte" if p.get("etsy_free_shipping") else "Frais de livraison calculés sur Etsy"
-        if p["kind"] == "carte":
-            perso = "après l'ajout au panier, indiquez le Pokémon souhaité (et sa forme, chromatique par exemple) dans le champ « Message pour l'atelier » du panier."
-        else:
-            perso = ("après l'ajout au panier, indiquez le texte à graver ou décrivez votre visuel dans le champ « Message pour l'atelier » du panier, "
-                     "puis envoyez votre photo, dessin ou logo à <a href=\"mailto:contact@woodenbrothers.fr\">contact@woodenbrothers.fr</a> avec votre numéro de commande.")
+        perso_form = ""
+        if customizable:
+            if p["kind"] == "carte":
+                fields = ('<label class="perso-form__label" for="perso-main">Pokémon souhaité <span class="perso-form__req">(obligatoire)</span></label>'
+                          '<input class="perso-form__input" id="perso-main" name="main" type="text" required maxlength="60" autocomplete="off" placeholder="Ex. : Lucario" data-attr="Pokémon souhaité">'
+                          '<label class="perso-form__label" for="perso-extra">Précisions <span class="perso-form__opt">(facultatif)</span></label>'
+                          '<input class="perso-form__input" id="perso-extra" name="extra" type="text" maxlength="200" autocomplete="off" placeholder="Ex. : version chromatique, prénom à ajouter" data-attr="Précisions">')
+                error = "Indiquez le Pokémon souhaité."
+                after = ""
+            else:
+                fields = ('<label class="perso-form__label" for="perso-main">Texte à graver ou description du visuel <span class="perso-form__req">(obligatoire)</span></label>'
+                          '<textarea class="perso-form__input" id="perso-main" name="main" required maxlength="300" rows="3" placeholder="Ex. : « Bonne fête Maman », ou : portrait de mon chien d\'après photo" data-attr="Texte ou visuel"></textarea>')
+                error = "Indiquez le texte à graver ou décrivez votre visuel."
+                after = ('<p class="perso-form__help">Photo, dessin ou logo : après la commande, envoyez-le à '
+                         '<a href="mailto:contact@woodenbrothers.fr">contact@woodenbrothers.fr</a> avec votre numéro de commande.</p>')
+            perso_form = (f'<form class="perso-form" data-perso-form hidden novalidate><p class="perso-form__title">Votre personnalisation</p>{fields}'
+                          f'<p class="perso-form__error" role="alert" hidden>{error}</p>'
+                          '<button type="submit" class="btn btn--primary btn--lg perso-form__submit">Ajouter au panier</button>'
+                          f'<p class="perso-form__done" role="status" hidden></p>{after}</form>')
         shopify_cta = (
-            f'<div class="product-info__cta"><div class="shopify-buy" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}" data-etsy-price="{esc(etsy_price_txt)}" data-etsy-shipping="{esc(etsy_ship_txt)}">'
-            f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a></div></div>'
+            f'<div class="product-info__cta"><div class="shopify-buy{" shopify-buy--custom" if customizable else ""}" data-shopify-product="{p["shopify_id"]}" data-shopify-domain="{esc(cat.shopify["domain"])}" data-shopify-token="{esc(cat.shopify["token"])}" data-etsy-price="{esc(etsy_price_txt)}" data-etsy-shipping="{esc(etsy_ship_txt)}"{" data-shopify-custom" if customizable else ""}>'
+            f'<a class="btn btn--primary btn--lg shopify-buy__fallback" href="{esc(etsy_url(p))}" target="_blank" rel="noopener">Commander sur Etsy {ICON_EXT}</a>{perso_form}</div></div>'
             '<p class="product-info__note shopify-only">Paiement sécurisé sur la page de paiement Shopify : carte bancaire, Apple Pay, Google Pay. Livraison en France métropolitaine. '
             '<a href="/cgv">Conditions générales de vente</a>. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
             '<p class="product-info__note etsy-only">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>'
-            + (f'<div class="notice product-info__perso shopify-only"><p><strong>Votre personnalisation :</strong> {perso}</p></div>' if customizable else "")
             + f'<p class="product-info__alt shopify-only">Aussi disponible sur <a href="{esc(etsy_url(p))}" target="_blank" rel="noopener">notre boutique Etsy</a>, avec ses propres prix et frais de livraison.</p>')
     body = f"""<main id="main">
   <div class="container">{breadcrumb(crumbs)}</div>

@@ -108,8 +108,8 @@ paiement gérés par Shopify). Dans `data/products.json` :
 Garde-fous : un article à 0 €, épuisé ou introuvable sur Shopify garde automatiquement son lien Etsy (le build
 l'indique dans son journal), et si un article s'épuise entre deux mises à jour, la page affiche le lien Etsy au lieu
 d'un bouton « Épuisé ». « Livraison offerte » ne s'affiche pour un article Shopify que si `"free_shipping": true` figure dans son bloc
-`shopify` (le réglage Etsy est ignoré). Pour les créations sur mesure, le client précise sa demande dans le champ « Message pour
-l'atelier » du panier : elle apparaît dans la commande Shopify. Le site est reconstruit à chaque push sur `main` ;
+`shopify` (le réglage Etsy est ignoré). Pour les créations sur mesure, la page affiche un formulaire (Pokémon souhaité, ou texte / visuel) obligatoire
+avant l'ajout au panier : la demande est attachée à l'article et apparaît dans la commande Shopify, sous le produit. Le site est reconstruit à chaque push sur `main` ;
 après un changement de prix sur Shopify, relancez « Deploy static content to Pages » dans l'onglet Actions.
 
 Le build ajoute le bouton sur la page de la création, remplace « Commander sur Etsy » par « Acheter » dans les
