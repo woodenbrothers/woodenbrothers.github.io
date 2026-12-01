@@ -181,6 +181,9 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 SHOPIFY_DOMAIN_RE = re.compile(r"^[a-z0-9-]+\.myshopify\.com$")
 SHOPIFY_TOKEN_RE = re.compile(r"^[a-f0-9]{32}$")
 SHOPIFY_ID_RE = re.compile(r"^\d{6,20}$")
+SHOPIFY_VARIANT_GID_RE = re.compile(r"^gid://shopify/ProductVariant/\d{6,20}$")
+STOCK_PROBE = 2          # quantité demandée par le panier test : 1 accepté = dernier exemplaire
+LAST_ITEM_TEXT = "Plus qu’un seul exemplaire en stock"
 
 
 def safe_slug(value: str, fallback: str) -> str:
@@ -319,12 +322,34 @@ class Catalogue:
             p.pop("_shopify_unpriced", None)
             print(f"  Shopify : {p.get('short_title') or p['slug']} -> lien Etsy conservé ({reason})")
 
-    def _storefront(self, query: str, token: str) -> dict:
-        req = urllib.request.Request(f"https://{self.shopify['domain']}/api/2025-01/graphql.json", data=json.dumps({"query": query}).encode(),
+    def _storefront(self, query: str, token: str, variables: dict | None = None) -> dict:
+        body = {"query": query, "variables": variables or {}}
+        req = urllib.request.Request(f"https://{self.shopify['domain']}/api/2025-01/graphql.json", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": token,
                                               "User-Agent": "woodenbrothers.fr build"})
         with urllib.request.urlopen(req, timeout=25) as r:
             return json.load(r)
+
+    def _probe_stock(self, variant_ids: list) -> dict:
+        """Stock réel lu avec le jeton public : un panier test demande STOCK_PROBE exemplaires de chaque variante,
+        Shopify n'accepte que la quantité disponible (avertissement MERCHANDISE_NOT_ENOUGH_STOCK).
+        Rien n'est réservé ni commandé ; le panier n'apparaît nulle part dans l'administration Shopify.
+        Renvoie {gid de variante: quantité acceptée (0..STOCK_PROBE)} ; STOCK_PROBE = au moins autant, ou stock non suivi."""
+        out = {}
+        mutation = ("mutation($input: CartInput!) { cartCreate(input: $input) { cart { lines(first: 100) { nodes { quantity "
+                    "merchandise { ... on ProductVariant { id } } } } } userErrors { message } } }")
+        for i in range(0, len(variant_ids), 100):
+            chunk = variant_ids[i:i + 100]
+            res = self._storefront(mutation, self.shopify["token"],
+                                   {"input": {"lines": [{"merchandiseId": v, "quantity": STOCK_PROBE} for v in chunk]}})
+            data = ((res.get("data") or {}).get("cartCreate") or {})
+            if res.get("errors") or data.get("userErrors") or not data.get("cart"):
+                raise RuntimeError(json.dumps(res.get("errors") or data.get("userErrors") or "panier non créé", ensure_ascii=False)[:200])
+            for line in (data["cart"].get("lines") or {}).get("nodes") or []:
+                vid = ((line or {}).get("merchandise") or {}).get("id")
+                if vid in chunk and isinstance(line.get("quantity"), int):
+                    out[vid] = out.get(vid, 0) + line["quantity"]
+        return out
 
     def apply_shopify_live(self) -> None:
         """Prix et disponibilité lus en direct sur la boutique Shopify (API Storefront publique) au moment du build.
@@ -333,7 +358,8 @@ class Catalogue:
         if not items:
             return
         ids = ",".join(f'"gid://shopify/Product/{p["shopify_id"]}"' for p in items)
-        query = "{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } } } } }" % ids
+        query = ("{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } } "
+                 "variants(first: 20) { nodes { id availableForSale } } } } }" % ids)
         try:
             res = self._storefront(query, self.shopify["token"])
         except Exception as e:  # noqa: BLE001
@@ -355,6 +381,19 @@ class Catalogue:
                         quantities[n["id"].rsplit("/", 1)[-1]] = (n.get("variants") or {}).get("nodes") or []
             except Exception as e:  # noqa: BLE001
                 print(f"  Shopify : quantités en stock illisibles avec inventory_token ({e})")
+        # Sans quantités lues avec inventory_token : panier test avec le jeton public (« Dernier exemplaire »)
+        probe_ids = []
+        for sid, n in live.items():
+            if n.get("availableForSale") and sid not in quantities:
+                probe_ids += [v["id"] for v in (n.get("variants") or {}).get("nodes") or []
+                              if v and v.get("availableForSale") and SHOPIFY_VARIANT_GID_RE.match(v.get("id") or "")]
+        probed, probe_ok = {}, True
+        if probe_ids:
+            try:
+                probed = self._probe_stock(probe_ids)
+            except Exception as e:  # noqa: BLE001
+                probe_ok = False
+                print(f"  Shopify : stock fin illisible ({e}) ; « Dernier exemplaire » non affiché")
         for p in items:
             n = live.get(p["shopify_id"])
             if not n:
@@ -378,17 +417,24 @@ class Catalogue:
                 continue
             p.pop("sold_out", None)
             qty = None
-            variants = quantities.get(p["shopify_id"]) or []
-            counts = [v.get("quantityAvailable") for v in variants if v and v.get("availableForSale")]
-            if counts and all(isinstance(c, int) for c in counts):
-                qty = max(0, sum(counts))
-            p["stock"] = qty                              # None = quantité inconnue (permission absente ou stock non suivi)
+            if p["shopify_id"] in quantities:
+                variants = quantities[p["shopify_id"]]
+                counts = [v.get("quantityAvailable") for v in variants if v and v.get("availableForSale")]
+                if counts and all(isinstance(c, int) for c in counts):
+                    qty = max(0, sum(counts))
+            elif probe_ok:
+                vids = [v["id"] for v in (n.get("variants") or {}).get("nodes") or []
+                        if v and v.get("availableForSale") and SHOPIFY_VARIANT_GID_RE.match(v.get("id") or "")]
+                if vids and all(v in probed for v in vids):
+                    total = sum(probed[v] for v in vids)
+                    qty = total if total == 1 else None   # plafonné : seul « exactement 1 » est une information sûre
+            p["stock"] = qty                              # None = quantité inconnue (au moins 2, stock non suivi, ou illisible)
             if qty == 1:
                 print(f"  Shopify : {p.get('short_title') or p['slug']} -> dernier exemplaire")
         active = [p for p in items if p.get("shopify_id")]
         print(f"  Shopify : {sum(1 for p in active if not p.get('sold_out'))} article(s) avec bouton d'achat, "
-              f"{sum(1 for p in active if p.get('sold_out'))} épuisé(s)"
-              + ("" if self.shopify.get("inventory_token") else " ; quantités non lues (jeton sans permission d'inventaire)"))
+              f"{sum(1 for p in active if p.get('sold_out'))} épuisé(s), "
+              f"{sum(1 for p in active if not p.get('sold_out') and p.get('stock') == 1)} dernier(s) exemplaire(s)")
 
     def in_category(self, slug: str) -> list:
         return [p for p in self.products if p["category"] == slug]
@@ -777,8 +823,9 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
             f'<span class="badge badge--alert gallery__stock{"" if stock_badge else " is-empty"}" data-stock-badge>{esc(stock_badge)}</span>'
     else:
         gallery_badges = ('<span class="badge ' + b[0][1] + '">' + esc(b[0][0]) + '</span>') if b else ''
-    stock_text = "Épuisé pour le moment" if sold_out else ("Plus qu’un exemplaire en stock" if shopify and p.get("stock") == 1 else "")
-    stock_label = (f'<p class="product-info__stock{"" if stock_text else " is-empty"}" data-stock-label>{esc(stock_text)}</p>' if shopify else "")
+    stock_text = "Épuisé pour le moment" if sold_out else (LAST_ITEM_TEXT if shopify and p.get("stock") == 1 else "")
+    stock_cls = " is-empty" if not stock_text else ("" if sold_out else " is-last")
+    stock_label = (f'<p class="product-info__stock{stock_cls}" data-stock-label>{esc(stock_text)}</p>' if shopify else "")
     shopify_cta = ""
     if shopify:
         etsy_price_txt = price_fmt(p.get("etsy_price", p["price"]), p.get("currency", "EUR"))

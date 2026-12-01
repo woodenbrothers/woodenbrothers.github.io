@@ -108,10 +108,14 @@ paiement gérés par Shopify). Dans `data/products.json` :
 Stock : un article épuisé sur Shopify s'affiche « Épuisé » avec un bouton « Être prévenu de son retour ». Les pages
 création et les cartes (accueil, catalogue, collections, guides) interrogent Shopify à chaque visite : stock et prix y
 sont donc à jour en direct ; les données lues par Google (JSON-LD) et llms.txt suivent l'état du dernier build
-(relancez « Deploy static content to Pages » après un changement important). « Dernier exemplaire » s'affiche quand il
-n'en reste qu'un : cela demande un jeton Storefront public avec la permission de lecture de l'inventaire
-(`unauthenticated_read_product_inventory`), à placer dans `shop.shopify.inventory_token` (un jeton invalide ne coupe
-que les quantités, pas les prix ni le stock), et le suivi des quantités activé sur le produit dans Shopify. Garde-fou : un article à 0 € ou introuvable sur Shopify garde son
+(relancez « Deploy static content to Pages » après un changement important). « Dernier exemplaire » (badge photo et
+cartes, « Plus qu’un seul exemplaire en stock » sous le prix) s'affiche quand il n'en reste qu'un, d'après le vrai stock
+Shopify : un panier test demande 2 exemplaires de chaque article avec le jeton public et Shopify n'accepte que la
+quantité disponible (rien n'est réservé ni commandé, aucun cookie ni stockage local). Il faut que le suivi des
+quantités soit activé sur le produit dans Shopify ; sinon (créations sur mesure, par exemple) rien ne s'affiche. Si le
+panier test échoue, l'état du dernier build est conservé. Facultatif : un jeton Storefront avec la permission
+`unauthenticated_read_product_inventory` dans `shop.shopify.inventory_token` lit les quantités exactes (en cas
+d'échec, le panier test prend le relais). Garde-fou : un article à 0 € ou introuvable sur Shopify garde son
 lien Etsy (le build l'indique dans son journal). « Livraison offerte » ne s'affiche pour un article Shopify que si `"free_shipping": true` figure dans son bloc
 `shopify` (le réglage Etsy est ignoré). Pour les créations sur mesure, la page affiche un formulaire (Pokémon souhaité, ou texte / visuel) obligatoire
 avant l'ajout au panier : la demande est attachée à l'article et apparaît dans la commande Shopify, sous le produit. Le site est reconstruit à chaque push sur `main` ;

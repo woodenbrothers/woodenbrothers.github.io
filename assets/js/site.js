@@ -166,6 +166,7 @@
     var q = Object.assign({}, p);
     q.price = live.price;
     q.sold_out = live.soldOut;
+    if (live.stockKnown) q.stock = live.stock;
     if (live.soldOut) q.stock = 0;
     return q;
   };
@@ -203,8 +204,52 @@
         wrap.insertBefore(badge, wrap.firstChild);
       }
     } else {
-      current.forEach(function (b) { if (/Épuisé/.test(b.textContent)) b.remove(); });
+      /* « Dernier exemplaire » : seulement si le stock a été lu en direct, sinon l'état publié est conservé */
+      current.forEach(function (b) { if (/Épuisé/.test(b.textContent) || (live.stockKnown && live.stock !== 1)) b.remove(); });
+      var hasLast = wrap && Array.prototype.some.call(wrap.children, function (b) { return /Dernier exemplaire/.test(b.textContent); });
+      if (live.stockKnown && live.stock === 1 && !hasLast) {
+        if (!wrap && media) { wrap = document.createElement('span'); wrap.className = 'product-card__badges'; media.appendChild(wrap); }
+        if (wrap) {
+          var lastBadge = document.createElement('span');
+          lastBadge.className = 'badge badge--alert';
+          lastBadge.textContent = 'Dernier exemplaire';
+          wrap.insertBefore(lastBadge, wrap.firstChild);
+        }
+      }
     }
+  }
+
+  /* Stock réel avec le jeton public : un panier test demande 2 exemplaires de chaque variante et Shopify n'accepte
+     que la quantité disponible (1 = dernier exemplaire). Rien n'est réservé ni commandé, aucun stockage local. */
+  var VARIANT_GID_RE = /^gid:\/\/shopify\/ProductVariant\/\d{6,20}$/;
+  function probeCardStock(api, headers, variantsByProduct) {
+    var all = [];
+    Object.keys(variantsByProduct).forEach(function (id) { all = all.concat(variantsByProduct[id]); });
+    if (!all.length || all.length > 100) return Promise.resolve();
+    var mutation = 'mutation($input: CartInput!) { cartCreate(input: $input) { cart { lines(first: 100) { nodes { quantity ' +
+      'merchandise { ... on ProductVariant { id } } } } } userErrors { message } } }';
+    return window.fetch(api, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ query: mutation, variables: { input: { lines: all.map(function (v) { return { merchandiseId: v, quantity: 2 }; }) } } })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      var cc = ((res || {}).data || {}).cartCreate;
+      if ((res && res.errors && res.errors.length) || !cc || !cc.cart || (cc.userErrors && cc.userErrors.length)) return;
+      var got = {};
+      ((cc.cart.lines || {}).nodes || []).forEach(function (l) {
+        var vid = l && l.merchandise && l.merchandise.id;
+        if (vid && typeof l.quantity === 'number') got[vid] = (got[vid] || 0) + l.quantity;
+      });
+      Object.keys(variantsByProduct).forEach(function (id) {
+        var vids = variantsByProduct[id];
+        var live = WB.shopifyLive[id];
+        if (!live || live.soldOut || !vids.every(function (v) { return Object.prototype.hasOwnProperty.call(got, v); })) return;
+        var total = vids.reduce(function (a, v) { return a + got[v]; }, 0);
+        live.stockKnown = true;
+        live.stock = total === 1 ? 1 : null;
+      });
+      $$('.product-card[data-shopify-id]').forEach(updateShopifyCard);
+    });
   }
   function refreshShopifyCards() {
     if (!$('.product-card[data-shopify-id]') || !window.fetch) return;
@@ -214,19 +259,26 @@
       var ids = [];
       data.allProducts.forEach(function (p) { if (p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id))) ids.push(String(p.shopify_id)); });
       if (!ids.length) return null;
-      var query = '{ nodes(ids: [' + ids.map(function (id) { return '"gid://shopify/Product/' + id + '"'; }).join(',') + ']) { ... on Product { id availableForSale priceRange { minVariantPrice { amount } } } } }';
-      return window.fetch('https://' + sh.domain + '/api/2025-01/graphql.json', {
+      var query = '{ nodes(ids: [' + ids.map(function (id) { return '"gid://shopify/Product/' + id + '"'; }).join(',') + ']) { ... on Product { id availableForSale priceRange { minVariantPrice { amount } } variants(first: 20) { nodes { id availableForSale } } } } }';
+      var api = 'https://' + sh.domain + '/api/2025-01/graphql.json';
+      var headers = { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': sh.storefront_token };
+      return window.fetch(api, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': sh.storefront_token },
+        headers: headers,
         body: JSON.stringify({ query: query })
       }).then(function (r) { return r.json(); }).then(function (res) {
+        var toProbe = {};
         (((res || {}).data || {}).nodes || []).forEach(function (n) {
           if (!n || !n.id) return;
           var amount = parseFloat(n.priceRange && n.priceRange.minVariantPrice && n.priceRange.minVariantPrice.amount);
           if (!(amount > 0)) return;
-          WB.shopifyLive[n.id.split('/').pop()] = { soldOut: !n.availableForSale, price: amount };
+          var id = n.id.split('/').pop();
+          WB.shopifyLive[id] = { soldOut: !n.availableForSale, price: amount };
+          var vids = ((n.variants && n.variants.nodes) || []).filter(function (v) { return v && v.availableForSale; }).map(function (v) { return v.id; });
+          if (n.availableForSale && vids.length && vids.every(function (v) { return VARIANT_GID_RE.test(v || ''); })) toProbe[id] = vids;
         });
         $$('.product-card[data-shopify-id]').forEach(updateShopifyCard);
+        return probeCardStock(api, headers, toProbe);
       });
     }).catch(function () { /* hors ligne : cartes telles que publiées */ });
   }
