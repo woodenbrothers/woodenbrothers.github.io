@@ -811,8 +811,8 @@
         "Vernis de protection pour une finition soignée et un entretien facile"
       ],
       "featured": false,
-      "free_shipping": true,
-      "quantity": 1,
+      "free_shipping": false,
+      "quantity": null,
       "etsy_section_id": 53027375,
       "created_timestamp": null
     },
