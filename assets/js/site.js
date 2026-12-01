@@ -158,8 +158,83 @@
 
   WB.pageUrl = function (p) { return /^[a-z0-9][a-z0-9-]{0,80}$/.test(p.slug || '') ? '/creations/' + p.slug + '/' : '/produits#p=' + esc(String(p.listing_id)); };
 
+  /* ---------- stock et prix Shopify en direct sur les cartes ---------- */
+  WB.shopifyLive = {};
+  WB.withLive = function (p) {
+    var live = p && p.shopify_id ? WB.shopifyLive[String(p.shopify_id)] : null;
+    if (!live) return p;
+    var q = Object.assign({}, p);
+    q.price = live.price;
+    q.sold_out = live.soldOut;
+    if (live.soldOut) q.stock = 0;
+    return q;
+  };
+  function updateShopifyCard(card) {
+    var live = WB.shopifyLive[card.getAttribute('data-shopify-id')];
+    if (!live) return;
+    var price = card.querySelector('.product-card__price');
+    if (price) price.textContent = WB.price(live.price, 'EUR');
+    var actions = card.querySelector('.product-card__actions');
+    var last = actions && actions.lastElementChild;
+    var link = card.querySelector('.product-card__link');
+    if (last && live.soldOut && !last.classList.contains('btn--disabled')) {
+      var off = document.createElement('span');
+      off.className = 'btn btn--secondary btn--sm btn--disabled';
+      off.setAttribute('aria-disabled', 'true');
+      off.textContent = 'Épuisé';
+      actions.replaceChild(off, last);
+    } else if (last && !live.soldOut && last.classList.contains('btn--disabled') && link) {
+      var buy = document.createElement('a');
+      buy.className = 'btn btn--primary btn--sm';
+      buy.href = link.getAttribute('href');
+      buy.textContent = 'Acheter';
+      actions.replaceChild(buy, last);
+    }
+    var media = card.querySelector('.product-card__media');
+    var wrap = card.querySelector('.product-card__badges');
+    var current = wrap ? Array.prototype.filter.call(wrap.children, function (b) { return /Épuisé|Dernier exemplaire/.test(b.textContent); }) : [];
+    if (live.soldOut) {
+      current.forEach(function (b) { b.remove(); });
+      if (!wrap && media) { wrap = document.createElement('span'); wrap.className = 'product-card__badges'; media.appendChild(wrap); }
+      if (wrap) {
+        var badge = document.createElement('span');
+        badge.className = 'badge badge--alert';
+        badge.textContent = 'Épuisé';
+        wrap.insertBefore(badge, wrap.firstChild);
+      }
+    } else {
+      current.forEach(function (b) { if (/Épuisé/.test(b.textContent)) b.remove(); });
+    }
+  }
+  function refreshShopifyCards() {
+    if (!$('.product-card[data-shopify-id]') || !window.fetch) return;
+    WB.catalogue().then(function (data) {
+      var sh = (data.shop || {}).shopify || {};
+      if (!/^[a-z0-9-]+\.myshopify\.com$/.test(sh.domain || '') || !/^[a-f0-9]{32}$/.test(sh.storefront_token || '')) return null;
+      var ids = [];
+      data.allProducts.forEach(function (p) { if (p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id))) ids.push(String(p.shopify_id)); });
+      if (!ids.length) return null;
+      var query = '{ nodes(ids: [' + ids.map(function (id) { return '"gid://shopify/Product/' + id + '"'; }).join(',') + ']) { ... on Product { id availableForSale priceRange { minVariantPrice { amount } } } } }';
+      return window.fetch('https://' + sh.domain + '/api/2025-01/graphql.json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': sh.storefront_token },
+        body: JSON.stringify({ query: query })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        (((res || {}).data || {}).nodes || []).forEach(function (n) {
+          if (!n || !n.id) return;
+          var amount = parseFloat(n.priceRange && n.priceRange.minVariantPrice && n.priceRange.minVariantPrice.amount);
+          if (!(amount > 0)) return;
+          WB.shopifyLive[n.id.split('/').pop()] = { soldOut: !n.availableForSale, price: amount };
+        });
+        $$('.product-card[data-shopify-id]').forEach(updateShopifyCard);
+      });
+    }).catch(function () { /* hors ligne : cartes telles que publiées */ });
+  }
+  WB.refreshShopifyCards = refreshShopifyCards;
+
   WB.productCard = function (p, data, opts) {
     opts = opts || {};
+    p = WB.withLive(p);
     var cat = data.catBySlug[p.category];
     var img0 = p.images && p.images[0];
     var img1 = p.images && p.images[1];
@@ -168,7 +243,7 @@
     var title = esc(p.short_title || p.title);
     var url = esc(WB.pageUrl(p));
     return '' +
-      '<article class="product-card" data-id="' + esc(String(p.listing_id)) + '" data-category="' + esc(p.category) + '"' + (opts.reveal ? ' data-reveal' : '') + '>' +
+      '<article class="product-card" data-id="' + esc(String(p.listing_id)) + '" data-category="' + esc(p.category) + '"' + (p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id)) ? ' data-shopify-id="' + esc(String(p.shopify_id)) + '"' : '') + (opts.reveal ? ' data-reveal' : '') + '>' +
         '<div class="product-card__media">' +
           '<a class="product-card__link" href="' + url + '">' +
             (img0 ? '<img class="product-card__img" src="' + esc(WB.imgSize(img0, '600x600')) + '" srcset="' + esc(srcset(img0)) + '" sizes="' + esc(sizes) + '" alt="' + title + '" width="600" height="600" loading="' + (opts.eager ? 'eager' : 'lazy') + '" decoding="async">' : '') +
@@ -233,6 +308,7 @@
   }
 
   WB.openProduct = function (p, data) {
+    p = WB.withLive(p);
     var d = ensureDialog();
     current = p; currentIndex = 0;
     var cat = data.catBySlug[p.category];
@@ -269,7 +345,9 @@
               : '<a class="btn btn--primary btn--lg" href="' + esc(WB.etsyUrl(p)) + '" target="_blank" rel="noopener">' + (p.status === 'unavailable' ? 'Voir sur Etsy ' : 'Commander sur Etsy ') + ICON_EXT + '</a>' +
                 (p.slug && location.pathname.indexOf('/creations/' + p.slug) !== 0 ? '<a class="btn btn--secondary btn--lg" href="' + esc(WB.pageUrl(p)) + '">Voir la page</a>' : '')) +
           '</div>' +
-          (WB.isShopify(p)
+          (WB.isShopify(p) && p.sold_out
+            ? '<p class="modal__note">Épuisé pour le moment : nous en refabriquons régulièrement. <a href="/contact">Contactez-nous</a>.</p>'
+            : WB.isShopify(p)
             ? '<p class="modal__note">Paiement sécurisé par Shopify. Livraison en France métropolitaine. <a href="/cgv">CGV</a> · <a href="/contact">Contactez-nous</a>.</p>'
             : '<p class="modal__note">Paiement sécurisé, suivi de commande et protection des achats gérés par Etsy. Une question ? <a href="/contact">Contactez-nous</a>.</p>') +
         '</div>' +
@@ -391,6 +469,7 @@
     initCopy();
     initGallery();
     WB.observe();
+    refreshShopifyCards();
     $$('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
 
     if (document.body.hasAttribute('data-page-home')) {

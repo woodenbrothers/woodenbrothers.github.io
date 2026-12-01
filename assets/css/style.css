@@ -697,3 +697,8 @@ textarea.perso-form__input { resize: vertical; min-height: 5.5rem; }
 .product-info__stock { margin: -.75rem 0 1rem; font-size: .9rem; font-weight: 700; color: #b3261e; }
 .product-info__stock.is-empty { display: none; }
 .btn--disabled { opacity: .6; cursor: not-allowed; pointer-events: none; }
+.gallery__main .gallery__stock { left: auto; right: .9rem; }
+.gallery__stock.is-empty { display: none; }
+.product-info .alt-soldout { display: none; }
+.product-info.is-soldout-info .alt-soldout { display: inline; }
+.product-info.is-soldout-info .alt-instock, .product-info.is-soldout-info .product-info__paynote { display: none; }

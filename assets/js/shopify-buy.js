@@ -105,8 +105,11 @@
   function useEtsy(node) {
     node.classList.remove('is-soldout');
     node.classList.add('is-etsy');
+    setStockLabel(node, '');
+    setStockBadge(node, '');
     var info = node.closest('.product-info');
     if (!info) return;
+    info.classList.remove('is-soldout-info');
     info.classList.add('is-etsy-fallback');
     var price = info.querySelector('.product-info__price');
     var etsyPrice = node.getAttribute('data-etsy-price');
@@ -127,12 +130,27 @@
     label.classList.toggle('is-empty', !text);
   }
 
+  /* Badge de stock sur la photo (à droite) */
+  function setStockBadge(node, text) {
+    var badge = document.querySelector('[data-stock-badge]');
+    if (!badge) return;
+    badge.textContent = text || '';
+    badge.classList.toggle('is-empty', !text);
+  }
+
   function setSoldOut(node, soldOut) {
     node.classList.toggle('is-soldout', soldOut);
     var info = node.closest('.product-info');
+    if (info) info.classList.toggle('is-soldout-info', soldOut);
     var label = info && info.querySelector('[data-stock-label]');
-    if (soldOut) setStockLabel(node, 'Épuisé pour le moment');
-    else if (label && /Épuisé/.test(label.textContent || '')) setStockLabel(node, '');
+    var badge = document.querySelector('[data-stock-badge]');
+    if (soldOut) {
+      setStockLabel(node, 'Épuisé pour le moment');
+      setStockBadge(node, 'Épuisé');
+    } else {
+      if (label && /Épuisé/.test(label.textContent || '')) setStockLabel(node, '');
+      if (badge && /Épuisé/.test(badge.textContent || '')) setStockBadge(node, '');
+    }
   }
 
   /* Quantité en stock (jeton avec la permission de lecture de l'inventaire uniquement) */
@@ -230,10 +248,11 @@
         var id = node.getAttribute('data-shopify-product') || '';
         if (!ID_RE.test(id)) return;
         var mount = null;
+        var builtSoldOut = node.classList.contains('is-soldout');
         /* Stock vérifié auprès de Shopify avant d'afficher le bouton : un article épuisé depuis la dernière
            mise à jour du site garde le lien Etsy au lieu d'un bouton « Épuisé ». */
         client.product.fetch('gid://shopify/Product/' + id).then(function (product) {
-          if (!product) throw new Error('produit introuvable sur Shopify');
+          if (!product) { useEtsy(node); return null; }                  /* produit retiré de Shopify : lien Etsy */
           var priced = (product.variants || []).some(function (v) {
             return parseFloat(v && v.price && (v.price.amount != null ? v.price.amount : v.price)) > 0;
           });
@@ -242,8 +261,9 @@
           if (product.availableForSale === false || !variant) { setSoldOut(node, true); return null; }
           setSoldOut(node, false);
           liveStock(id).then(function (qty) {
-            if (qty === null) return;
+            if (qty === null || node.classList.contains('is-soldout') || node.classList.contains('is-etsy')) return;
             setStockLabel(node, qty === 1 ? 'Plus qu’un exemplaire en stock' : '');
+            setStockBadge(node, qty === 1 ? 'Dernier exemplaire' : '');
           });
           if (node.hasAttribute('data-shopify-custom')) { setupCustom(node, client, ui, variant); return null; }
           mount = document.createElement('div');
@@ -254,6 +274,8 @@
         }).catch(function (err) {
           if (window.console) console.warn('[shopify-buy] bouton indisponible :', err);
           if (mount) mount.remove();
+          /* Shopify injoignable : un article affiché épuisé le reste (une panne n'est pas un retour en stock) */
+          if (builtSoldOut) return;
           useEtsy(node);
         });
       });
