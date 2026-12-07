@@ -38,6 +38,7 @@ python3 scripts/build.py && npx serve _site     # puis http://localhost:3000
 | `scripts/build.py` | Construction du site dans `_site/` (textes par type de pièce dans `KINDS`) |
 | `scripts/images.py` | Ré-hébergement des photos (WebP 400/800/1200 px, noms descriptifs) |
 | `scripts/sync_etsy.py` | Synchronisation du catalogue avec l'API Etsy |
+| `scripts/commandes.py` | Suivi des commandes Shopify en local, sur votre ordinateur (non publié) |
 | `scripts/indexnow.py` + `<clé>.txt` | Notification IndexNow après déploiement |
 | `.github/workflows/static.yml` | Build + déploiement GitHub Pages |
 | `.github/workflows/sync-etsy.yml` | Synchronisation Etsy quotidienne (si la clé API est configurée) |
@@ -126,6 +127,65 @@ Le build ajoute le bouton sur la page de la création, remplace « Commander sur
 grilles et n'ouvre la politique de sécurité (CSP) aux serveurs Shopify que sur ces pages. `assets/js/shopify-buy.js`
 charge le script Shopify, traduit les textes, applique les couleurs du site et empêche les cookies de suivi Shopify ;
 le panier est mémorisé dans le navigateur. Les ventes Shopify sont régies par `cgv.html`.
+
+## Suivi des commandes (sur votre ordinateur)
+
+`scripts/commandes.py` ouvre un tableau de bord privé sur `http://localhost:8765`. Il n'est **pas** publié sur le site.
+Il interroge Shopify toutes les 30 secondes et, à chaque nouvelle commande, joue un son, affiche une notification et
+met le titre de l'onglet à jour. Pour chaque commande, il montre où elle en est : **Payée → En fabrication → Prête →
+Expédiée → Livrée**, avec les articles, la personnalisation demandée (Pokémon souhaité, texte…), la note du client et
+le suivi du colis.
+« En fabrication » et « Prête » sont vos repères à vous (deux boutons sur chaque commande). Shopify ne les connaît pas :
+ils sont gardés dans `scripts/commandes-suivi.json`. « Expédiée » et « Livrée » viennent de Shopify, quand vous traitez la
+commande avec un numéro de suivi. « Livrée » s'affiche quand le transporteur confirme la livraison à Shopify, ce que la
+plupart des transporteurs font (Colissimo par exemple).
+
+Essai sans rien configurer (commandes fictives) :
+
+```bash
+python3 scripts/commandes.py --demo
+```
+
+**Brancher votre boutique** (une seule fois). Il faut une clé « Admin » Shopify, qui est **secrète** : elle donne accès
+aux commandes et aux clients. Elle ne va jamais dans `data/products.json` ni dans aucun fichier publié.
+
+1. Dans l'admin Shopify : *Paramètres > Applications > Développer des applications*. Shopify vous envoie vers le
+   **Dev Dashboard**, où se créent désormais les nouvelles applications. Créez une application, par exemple « Suivi
+   commandes ».
+2. Créez une version avec la permission (scope) **`read_orders`**, puis publiez-la (*Release*).
+3. Choisissez la distribution **personnalisée** (*Custom distribution*) pour votre boutique `mh1i1h-s1.myshopify.com`.
+   Les commandes font partie des « données client protégées » de Shopify : sur la page *Protected customer data*,
+   demandez l'accès aux commandes. Pour voir aussi le nom et la ville des clients, demandez en plus les champs nom et
+   adresse.
+4. Installez l'application sur votre boutique.
+5. Dans les paramètres de l'application, copiez le *Client ID* et le *Secret* dans un nouveau fichier
+   `scripts/commandes.local.json` (git l'ignore, il ne quitte pas votre ordinateur) :
+
+   ```json
+   {"client_id": "…", "client_secret": "…"}
+   ```
+
+   Si vous avez déjà une ancienne « application personnalisée » avec un jeton `shpat_…` qui a `read_orders`, mettez à la
+   place `{"admin_token": "shpat_…"}`.
+6. Vérifiez, puis lancez :
+
+   ```bash
+   python3 scripts/commandes.py --check
+   ```
+
+   ```bash
+   python3 scripts/commandes.py
+   ```
+
+Le script redemande lui-même un jeton à Shopify toutes les 24 h. Si Shopify refuse quelque chose (permission manquante,
+données protégées non accordées), le tableau de bord explique quoi changer. Si seuls le nom et la ville des clients sont
+refusés, il affiche les commandes sans eux. Rien à installer : il suffit de Python 3.8 ou plus récent.
+
+Bon à savoir : le suivi ne marche que pendant que le script tourne. Laissez l'onglet ouvert et cliquez une fois sur
+« Activer les alertes » (le navigateur demande l'autorisation des notifications). L'application mobile Shopify notifie
+aussi chaque commande sur votre téléphone. Avec la permission `read_orders`, Shopify donne les commandes des 60 derniers
+jours. La version de l'API (`API_VERSION`, en haut du script) est à avancer environ une fois par an, quand Shopify retire
+l'ancienne.
 
 ## Avis clients
 

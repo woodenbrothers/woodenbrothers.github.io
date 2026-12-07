@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 _site/
 .cache/
+scripts/commandes.local.json
+scripts/commandes-suivi.json
+scripts/commandes-suivi.tmp
