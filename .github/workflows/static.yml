@@ -1,10 +1,14 @@
 # Construit le site (scripts/build.py) et le déploie sur GitHub Pages
-# à chaque push sur main. Lancement manuel possible depuis l'onglet Actions.
+# à chaque push sur main, et une fois par jour pour reprendre les prix, le stock
+# et le bois (champ « Bois ») réglés dans Shopify. Lancement manuel possible
+# depuis l'onglet Actions.
 name: Deploy static content to Pages
 
 on:
   push:
     branches: ["main"]
+  schedule:
+    - cron: "41 5 * * *"      # tous les jours à 05:41 UTC (après la synchronisation Etsy de 05:17)
   workflow_dispatch:
 
 permissions:
@@ -52,5 +56,6 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
       - name: Prévenir les moteurs de recherche (IndexNow)
+        if: github.event_name != 'schedule'      # pas de signalement quotidien des mêmes pages
         continue-on-error: true
         run: python3 scripts/indexnow.py _site/sitemap.xml

@@ -1,5 +1,5 @@
 {
-  "$schema_note": "Catalogue du site. Les champs title/price/url/images/quantity/etsy_section_id/created_timestamp sont mis à jour automatiquement par scripts/sync_etsy.py (API Etsy). Les champs short_title/category/kind/description/details/featured/free_shipping/hidden sont conservés tels quels lors d'une synchro (sauf category si category_locked est absent : voir README).",
+  "$schema_note": "Catalogue du site. Les champs title/price/url/images/quantity/etsy_section_id/created_timestamp sont mis à jour automatiquement par scripts/sync_etsy.py (API Etsy). Les champs short_title/category/kind/description/details/featured/free_shipping/hidden/wood sont conservés tels quels lors d'une synchro (sauf category si category_locked est absent : voir README).",
   "shop": {
     "name": "Wooden Brothers",
     "etsy_shop_name": "WoodenBrothersArt",
@@ -40,8 +40,8 @@
       "image": "https://i.etsystatic.com/56732046/r/il/5e0bc6/6588924415/il_794xN.6588924415_lsd8.jpg",
       "h1": "Dessous de plat animaux en bois gravé",
       "seo_title": "Dessous de plat animaux en bois gravé | Wooden Brothers",
-      "seo_description": "Dessous de plat en rondin de Paulownia gravés de portraits d'animaux : chat, chien, renard, panda, cheval. Designs originaux, créés dans notre atelier.",
-      "intro": "Chat, chien, renard, panda ou cheval : nos dessous de plat animaux sont gravés sur de véritables rondins de bois de Paulownia, écorce comprise. Chaque portrait est dessiné par nos soins puis gravé avec finesse, pour un rendu net qui met en valeur le grain naturel du bois.\n\nUtile au quotidien pour protéger votre table des plats chauds, ce dessous de plat est aussi un objet de décoration à part entière, à poser dans la cuisine ou à offrir à un amoureux des animaux. Environ 20 cm de diamètre, 2 cm d'épaisseur, vernis de protection pour un entretien facile. Fabriqué dans notre atelier et expédié depuis la France."
+      "seo_description": "Dessous de plat en bois gravés de portraits d'animaux : chat, chien, renard, panda, cheval. Designs originaux, créés dans notre atelier.",
+      "intro": "Chat, chien, renard, panda ou cheval : nos dessous de plat animaux sont gravés sur de véritables rondins de bois, le plus souvent de Paulownia, écorce comprise. Chaque portrait est dessiné par nos soins puis gravé avec finesse, pour un rendu net qui met en valeur le grain naturel du bois.\n\nUtile au quotidien pour protéger votre table des plats chauds, ce dessous de plat est aussi un objet de décoration à part entière, à poser dans la cuisine ou à offrir à un amoureux des animaux. Nos rondins de Paulownia font environ 20 cm de diamètre et 2 cm d'épaisseur, avec un vernis de protection pour un entretien facile ; une étiquette signale sur leur page ceux en Paulownia et ceux en pin. Fabriqué dans notre atelier et expédié depuis la France."
     },
     {
       "slug": "manga-anime",
@@ -54,7 +54,7 @@
       "h1": "Dessous de plat manga et anime en bois gravé",
       "seo_title": "Dessous de plat manga en bois gravé (One Piece, Dragon Ball…)",
       "seo_description": "Dessous de plat en bois gravés à l'effigie de Luffy, Goku, Eren ou Livaï. Déco geek utile, dessinée dans notre atelier. Idée cadeau pour fans de manga.",
-      "intro": "Luffy, Goku, Eren, Livaï… nos dessous de plat manga transposent vos héros préférés sur un rondin de bois de Paulownia. Chaque illustration est dessinée par nos soins, dans un style qui respecte l'esprit de l'œuvre, puis gravée pour un contraste profond et durable.\n\nC'est l'objet déco geek qui sert vraiment : il protège la table des plats chauds et habille la cuisine ou le salon d'un fan. Une idée cadeau originale pour un anniversaire, Noël ou simplement pour se faire plaisir. Nos créations sont du fan art, sans affiliation avec les ayants droit. Fabriqué dans notre atelier et expédié depuis la France."
+      "intro": "Luffy, Goku, Eren, Livaï… nos dessous de plat manga transposent vos héros préférés sur un rondin de bois, le plus souvent de Paulownia. Chaque illustration est dessinée par nos soins, dans un style qui respecte l'esprit de l'œuvre, puis gravée pour un contraste profond et durable.\n\nC'est l'objet déco geek qui sert vraiment : il protège la table des plats chauds et habille la cuisine ou le salon d'un fan. Une idée cadeau originale pour un anniversaire, Noël ou simplement pour se faire plaisir. Nos créations sont du fan art, sans affiliation avec les ayants droit. Fabriqué dans notre atelier et expédié depuis la France."
     },
     {
       "slug": "cartes-pokemon",
@@ -66,8 +66,8 @@
       "image": "https://i.etsystatic.com/56732046/r/il/b0fcdf/6962047545/il_794xN.6962047545_6p91.jpg",
       "h1": "Cartes Pokémon en bois 3D",
       "seo_title": "Carte Pokémon en bois 3D gravée en relief | Wooden Brothers",
-      "seo_description": "Cartes Pokémon en bois 3D, format carte à collectionner : Pikachu, Évoli, Tortank, Mewtwo, Arcanin… ou sur mesure. Fabriquées et expédiées depuis la France.",
-      "intro": "Nos cartes Pokémon en bois 3D reprennent le format d'une carte à collectionner (6,3 × 8,8 cm) et le transforment en objet de collection : plusieurs couches de bois découpées et gravées sont superposées pour créer un véritable effet de relief 3D.\n\nPikachu, Évoli, Florizarre, Tortank, Arcanin, Mewtwo ou Poussacha : chaque modèle est dessiné par nos soins. À exposer sur un bureau, une étagère ou dans un classeur, ou à glisser dans une enveloppe pour un cadeau Pokémon original à petit prix. Vous ne trouvez pas votre Pokémon ? Commandez une carte Pokémon sur mesure avec le Pokémon de votre choix. Toutes nos cartes sont fabriquées dans notre atelier et expédiées depuis la France. Nos créations sont du fan art, sans affiliation avec The Pokémon Company."
+      "seo_description": "Cartes Pokémon 3D en bois de tilleul, format collection : Pikachu, Évoli, Tortank, Mewtwo, Arcanin… ou sur mesure. Fabriquées et expédiées depuis la France.",
+      "intro": "Nos cartes Pokémon en bois 3D reprennent le format d'une carte à collectionner (6,3 × 8,8 cm) et le transforment en objet de collection : plusieurs couches de bois de tilleul découpées et gravées sont superposées pour créer un véritable effet de relief 3D.\n\nPikachu, Évoli, Florizarre, Tortank, Arcanin, Mewtwo ou Poussacha : chaque modèle est dessiné par nos soins. À exposer sur un bureau, une étagère ou dans un classeur, ou à glisser dans une enveloppe pour un cadeau Pokémon original à petit prix. Vous ne trouvez pas votre Pokémon ? Commandez une carte Pokémon sur mesure avec le Pokémon de votre choix. Toutes nos cartes sont fabriquées dans notre atelier et expédiées depuis la France. Nos créations sont du fan art, sans affiliation avec The Pokémon Company."
     },
     {
       "slug": "disney",
@@ -79,8 +79,8 @@
       "image": "https://i.etsystatic.com/56732046/r/il/0ed570/7272114177/il_794xN.7272114177_jnrb.jpg",
       "h1": "Dessous de plat Disney en bois gravé",
       "seo_title": "Dessous de plat Disney en bois gravé | Wooden Brothers",
-      "seo_description": "Le Roi Lion, Lilo & Stitch : dessous de plat en Paulownia gravés d'illustrations inspirées des classiques Disney. Designs originaux de notre atelier.",
-      "intro": "Le Roi Lion, Lilo & Stitch : nos dessous de plat Disney apportent une touche de magie à la table avec des illustrations originales, dessinées par nos soins et gravées sur rondin de Paulownia.\n\nLégers, résistants et vernis, ils protègent vos surfaces des plats chauds tout en décorant la cuisine. Un cadeau qui ravira petits et grands fans des classiques intemporels. Nos créations sont du fan art, sans affiliation avec Disney. Fabriqué dans notre atelier et expédié depuis la France."
+      "seo_description": "Le Roi Lion, Lilo & Stitch : dessous de plat en bois gravés d'illustrations inspirées des classiques Disney. Designs originaux de notre atelier.",
+      "intro": "Le Roi Lion, Lilo & Stitch : nos dessous de plat Disney apportent une touche de magie à la table avec des illustrations originales, dessinées par nos soins et gravées sur des rondins de bois, le plus souvent de Paulownia.\n\nLégers et résistants, ils protègent vos surfaces des plats chauds tout en décorant la cuisine. Un cadeau qui ravira petits et grands fans des classiques intemporels. Nos créations sont du fan art, sans affiliation avec Disney. Fabriqué dans notre atelier et expédié depuis la France."
     },
     {
       "slug": "horloges",
@@ -104,7 +104,7 @@
       "h1": "Sur mesure : carte Pokémon et dessous de plat personnalisés",
       "seo_title": "Carte Pokémon sur mesure & dessous de plat personnalisé en bois",
       "seo_description": "Carte Pokémon sur mesure gravée en 3D avec le Pokémon de votre choix, dessous de plat personnalisé d'après votre photo ou dessin. Fabriqués en France.",
-      "intro": "Une photo, un dessin, un logo, un prénom ou votre Pokémon préféré : nous gravons votre visuel sur bois pour créer une pièce vraiment unique. Le dessous de plat personnalisé est gravé sur rondin de Paulownia ; la carte Pokémon sur mesure reprend notre format carte 3D en bois avec le Pokémon de votre choix.\n\nC'est le cadeau sur mesure par excellence : anniversaire, Noël, fête des mères ou des pères, pendaison de crémaillère, cadeau d'entreprise. Indiquez votre demande dans le champ prévu sur la page de la création avant de l'ajouter au panier, ou contactez-nous avant de commander pour vérifier la faisabilité de votre idée. Chaque pièce est fabriquée dans notre atelier et expédiée depuis la France."
+      "intro": "Une photo, un dessin, un logo, un prénom ou votre Pokémon préféré : nous gravons votre visuel sur bois pour créer une pièce vraiment unique. Le dessous de plat personnalisé est gravé sur un rondin de Paulownia ; la carte Pokémon sur mesure reprend notre format carte 3D en bois de tilleul avec le Pokémon de votre choix.\n\nC'est le cadeau sur mesure par excellence : anniversaire, Noël, fête des mères ou des pères, pendaison de crémaillère, cadeau d'entreprise. Indiquez votre demande dans le champ prévu sur la page de la création avant de l'ajouter au panier, ou contactez-nous avant de commander pour vérifier la faisabilité de votre idée. Chaque pièce est fabriquée dans notre atelier et expédiée depuis la France."
     }
   ],
   "products": [
@@ -115,6 +115,7 @@
       "slug": "dessous-de-plat-chat-bois",
       "category": "animaux",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1838716908/dessous-de-plat-chat-en-bois-massif",
@@ -153,6 +154,7 @@
       "slug": "carte-pokemon-3d-florizarre-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4315496445/carte-en-bois-3d-florizarre-pokemon",
@@ -165,13 +167,13 @@
       "description": "Carte 3D en bois représentant Florizarre. Gravure précise et couches superposées pour un effet de profondeur unique. Un objet de collection à exposer ou à offrir.",
       "description_long": [
         "Dernière évolution de Bulbizarre, Florizarre (n° 003 du Pokédex) est le Pokémon Plante par excellence, reconnaissable à la grande fleur épanouie sur son dos. Nous l'avons dessiné pour notre collection de cartes Pokémon en bois, au format exact d'une carte à collectionner : 6,3 × 8,8 cm.",
-        "La carte est composée de plusieurs couches de bois découpées et gravées, puis superposées pour donner du relief au Pokémon : le motif se détache réellement du fond, ce qu'une carte imprimée ne permet pas. Chaque couche est gravée avec finesse, et l'ensemble est assemblé avec soin dans notre atelier.",
+        "La carte est composée de plusieurs couches de bois de tilleul découpées et gravées, puis superposées pour donner du relief au Pokémon : le motif se détache réellement du fond, ce qu'une carte imprimée ne permet pas. Chaque couche est gravée avec finesse, et l'ensemble est assemblé avec soin dans notre atelier.",
         "C'est un objet de collection à part entière : à exposer sur une étagère ou un bureau, à glisser dans un classeur à côté des vraies cartes, ou à offrir à un dresseur de la première génération. C'est aussi un petit cadeau idéal pour un anniversaire, un calendrier de l'avent ou une pochette surprise.",
         "Création fan art non officielle, dessinée par nos soins. Tortank, l'autre starter de Kanto, et les autres Pokémon de la collection sont à découvrir juste en dessous."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -191,6 +193,7 @@
       "slug": "carte-pokemon-3d-evoli-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4312473345/carte-en-bois-3d-evolie-pokemon-cadeau",
@@ -203,13 +206,13 @@
       "description": "Carte 3D en bois gravée à l'effigie d'Évoli. Superposition de couches pour un relief délicat. Un objet décoratif idéal pour les fans de Pokémon.",
       "description_long": [
         "Évoli (n° 133 du Pokédex) est l'un des Pokémon les plus aimés de la série : un petit renard au pelage brun et à la collerette claire, célèbre pour ses nombreuses évolutions possibles, d'Aquali à Nymphali. C'est aussi l'un des modèles les plus demandés de notre collection de cartes en bois.",
-        "Comme toutes nos cartes Pokémon 3D, celle-ci reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois découpées et gravées. Le relief met le personnage en avant et le grain du bois donne à chaque exemplaire ses propres nuances.",
+        "Comme toutes nos cartes Pokémon 3D, celle-ci reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois de tilleul découpées et gravées. Le relief met le personnage en avant et le grain du bois donne à chaque exemplaire ses propres nuances.",
         "Idéal pour une étagère de collectionneur, un bureau ou un classeur de cartes, Évoli en bois est un cadeau Pokémon original à petit prix, parfait pour un anniversaire ou pour glisser dans une enveloppe. Il se marie très bien avec Pikachu pour former un duo.",
         "Création fan art non officielle, dessinée par nos soins. Envie d'une évolution d'Évoli en particulier ? Commandez notre carte Pokémon personnalisée."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -229,6 +232,7 @@
       "slug": "dessous-de-plat-lilo-stitch-bois",
       "category": "disney",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4377548157/dessous-de-plat-en-bois-lilo-et-stitch",
@@ -265,6 +269,7 @@
       "slug": "dessous-de-plat-renard-bois",
       "category": "animaux",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1836879420/dessous-de-plat-renard-en-bois-massif",
@@ -303,6 +308,7 @@
       "slug": "carte-pokemon-personnalisee-bois",
       "category": "personnalise",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 8.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4418635277/carte-pokemon-personnalisee-carte-custom",
@@ -312,13 +318,13 @@
       "description": "Carte Pokémon sur mesure : choisissez votre Pokémon préféré, nous le dessinons puis le gravons en relief 3D sur bois, au format carte à collectionner. Un cadeau personnalisé et vraiment unique, fabriqué en France.",
       "description_long": [
         "Vous ne trouvez pas votre Pokémon préféré dans notre collection ? Commandez une carte Pokémon sur mesure. Indiquez le Pokémon souhaité dans le champ prévu ci-dessus, puis ajoutez la carte au panier : nous le dessinons, puis nous le gravons et l'assemblons en relief 3D sur bois, au format carte à collectionner (6,3 × 8,8 cm). C'est notre carte Pokémon personnalisée, fabriquée dans notre atelier en France.",
-        "Le résultat est une carte unique, composée de plusieurs couches de bois superposées pour faire ressortir le personnage. C'est le même procédé que pour nos cartes Pikachu, Évoli ou Mewtwo, appliqué au Pokémon de votre choix, quelle que soit sa génération.",
+        "Le résultat est une carte unique, composée de plusieurs couches de bois de tilleul superposées pour faire ressortir le personnage. C'est le même procédé que pour nos cartes Pikachu, Évoli ou Mewtwo, appliqué au Pokémon de votre choix, quelle que soit sa génération.",
         "C'est le cadeau Pokémon personnalisé par excellence : pour un dresseur qui a un favori bien précis, pour marquer un anniversaire ou pour compléter une collection avec une pièce que personne d'autre ne possède. Un petit cadeau au grand effet.",
         "Création fan art non officielle, non affiliée à The Pokémon Company. Pour une demande particulière (plusieurs cartes, Pokémon chromatique, texte à ajouter), contactez-nous avant de commander : nous vous confirmons la faisabilité."
       ],
       "details": [
         "Pokémon de votre choix, quelle que soit sa génération",
-        "Format carte à collectionner : 6,3 × 8,8 cm, relief 3D",
+        "Format carte à collectionner : 6,3 × 8,8 cm, relief 3D en bois de tilleul",
         "Dessinée, gravée et assemblée dans notre atelier en France"
       ],
       "featured": true,
@@ -340,6 +346,7 @@
       "slug": "dessous-de-plat-le-roi-lion-bois",
       "category": "disney",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4374718335/dessous-de-plat-en-bois-le-roi-lion",
@@ -379,6 +386,7 @@
       "slug": "carte-pokemon-3d-tortank-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4295981316/carte-en-bois-3d-tortank-pokemon-cadeau",
@@ -391,13 +399,13 @@
       "description": "Carte Pokémon 3D gravée à l'effigie de Tortank. Fabrication en bois naturel avec un véritable effet de profondeur. Un objet de collection original à exposer ou à offrir.",
       "description_long": [
         "Tortank (n° 009 du Pokédex) est l'évolution finale de Carapuce : une imposante tortue bleue, carapace renforcée et canons à eau sur le dos. Starter emblématique de la première génération, il a sa place dans notre collection de cartes Pokémon en bois.",
-        "La carte reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois découpées et gravées : Tortank se détache du fond avec un véritable effet 3D. Le bois naturel apporte des nuances de teinte différentes sur chaque exemplaire.",
+        "La carte reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois de tilleul découpées et gravées : Tortank se détache du fond avec un véritable effet 3D. Le bois naturel apporte des nuances de teinte différentes sur chaque exemplaire.",
         "Objet de collection à exposer ou à glisser dans un classeur, c'est aussi un cadeau Pokémon original, idéal pour un anniversaire, un calendrier de l'avent ou pour un fan de la première génération. Avec Florizarre, il forme un duo de starters de Kanto.",
         "Création fan art non officielle, dessinée par nos soins. Les autres Pokémon de la collection sont à découvrir plus bas sur cette page."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -417,6 +425,7 @@
       "slug": "dessous-de-plat-panda-bois",
       "category": "animaux",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1839704122/dessous-de-plat-panda-en-bois-massif",
@@ -455,6 +464,7 @@
       "slug": "dessous-de-plat-chien-bois",
       "category": "animaux",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1838708312/dessous-de-plat-chien-en-bois-massif",
@@ -493,6 +503,7 @@
       "slug": "carte-pokemon-3d-arcanin-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4320000607/carte-en-bois-3d-arcanin-pokemon-cadeau",
@@ -505,13 +516,13 @@
       "description": "Revivez la magie Pokémon avec cette carte Arcanin en bois gravé 3D. Chaque pièce est minutieusement assemblée : un incontournable pour les collectionneurs nostalgiques.",
       "description_long": [
         "Arcanin (n° 059 du Pokédex) est l'évolution de Caninos, un majestueux chien de feu à la crinière flamboyante que le Pokédex décrit comme le « Pokémon Légendaire ». Il fait partie des favoris des dresseurs de la première génération, et de notre collection de cartes Pokémon en bois.",
-        "Format carte à collectionner (6,3 × 8,8 cm), plusieurs couches de bois découpées et gravées puis superposées : Arcanin se détache du fond avec un véritable effet de relief. Chaque carte est assemblée avec soin dans notre atelier, et le grain du bois rend chaque exemplaire différent.",
+        "Format carte à collectionner (6,3 × 8,8 cm), plusieurs couches de bois de tilleul découpées et gravées puis superposées : Arcanin se détache du fond avec un véritable effet de relief. Chaque carte est assemblée avec soin dans notre atelier, et le grain du bois rend chaque exemplaire différent.",
         "À exposer, à offrir ou à glisser dans un classeur à côté des cartes officielles : c'est un cadeau Pokémon original pour un anniversaire, un calendrier de l'avent ou simplement pour se faire plaisir.",
         "Création fan art non officielle, dessinée par nos soins. Découvrez aussi Pikachu, Évoli ou Mewtwo dans la même collection."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -531,6 +542,7 @@
       "slug": "dessous-de-plat-goku-bois",
       "category": "manga-anime",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1891818343/dessous-de-plat-en-bois-goku-cadeau-de",
@@ -571,6 +583,7 @@
       "slug": "carte-pokemon-3d-pikachu-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1892487438/carte-en-bois-3d-pikachu-pokemon-cadeau",
@@ -583,13 +596,13 @@
       "description": "Représentation 3D de Pikachu gravée dans le bois. Une fabrication soignée pour une finition de qualité, parfaite pour les fans et les amateurs de déco geek.",
       "description_long": [
         "Pikachu (n° 025 du Pokédex) n'a pas besoin de présentation : la petite souris électrique est la mascotte de Pokémon et le compagnon de Sacha depuis le tout premier épisode. C'était une évidence de l'inclure dans notre collection de cartes Pokémon en bois, et c'est l'un de nos modèles les plus demandés.",
-        "La carte reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois découpées et gravées : Pikachu se détache réellement du fond, avec un effet 3D que n'offre pas une carte imprimée. Chaque exemplaire a ses propres nuances de bois.",
+        "La carte reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois de tilleul découpées et gravées : Pikachu se détache réellement du fond, avec un effet 3D que n'offre pas une carte imprimée. Chaque exemplaire a ses propres nuances de bois.",
         "À exposer sur un bureau, dans une vitrine ou dans un classeur de cartes, Pikachu en bois est un cadeau Pokémon original : parfait pour un anniversaire, une pochette surprise, un calendrier de l'avent ou pour un dresseur de tout âge. Il se glisse dans une enveloppe.",
         "Création fan art non officielle, dessinée par nos soins. Associez-le à Évoli pour un duo de choc, ou commandez une carte personnalisée avec le Pokémon de votre choix."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -605,6 +618,7 @@
       "slug": "dessous-de-plat-personnalise-bois",
       "category": "personnalise",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 17.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4419114593/dessous-de-plat-personnalise-cadeau",
@@ -641,6 +655,7 @@
       "slug": "dessous-de-plat-cheval-bois",
       "category": "animaux",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1853445029/dessous-de-plat-cheval-en-bois-massif",
@@ -679,6 +694,7 @@
       "slug": "dessous-de-plat-eren-bois",
       "category": "manga-anime",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1880783276/dessous-de-plat-en-bois-eren-cadeau-de",
@@ -719,6 +735,7 @@
       "slug": "horloge-murale-en-bois",
       "category": "horloges",
       "kind": "horloge",
+      "wood": "",
       "price": 24.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4413812222/horloge-murale-artisanale-en-bois",
@@ -755,6 +772,7 @@
       "slug": "carte-pokemon-3d-mewtwo-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4303017864/carte-en-bois-3d-mewtwo-pokemon-cadeau",
@@ -767,13 +785,13 @@
       "description": "Mewtwo en relief 3D, gravé avec finesse dans le bois pour un rendu unique et durable. Idéal pour les fans et les amateurs de déco Pokémon.",
       "description_long": [
         "Mewtwo (n° 150 du Pokédex) est le Pokémon Psy légendaire créé par manipulation génétique à partir de Mew, et l'antagoniste inoubliable du tout premier film Pokémon. Sa silhouette reconnaissable entre toutes avait toute sa place dans notre collection de cartes en bois.",
-        "Format carte à collectionner (6,3 × 8,8 cm), plusieurs couches de bois découpées et gravées puis superposées : Mewtwo ressort du fond avec un véritable effet 3D. Chaque carte est assemblée avec soin, et le bois naturel donne à chaque exemplaire ses propres nuances.",
+        "Format carte à collectionner (6,3 × 8,8 cm), plusieurs couches de bois de tilleul découpées et gravées puis superposées : Mewtwo ressort du fond avec un véritable effet 3D. Chaque carte est assemblée avec soin, et le bois naturel donne à chaque exemplaire ses propres nuances.",
         "Objet de collection à exposer, à offrir ou à glisser dans un classeur : c'est un cadeau Pokémon original pour un fan de la première génération, un anniversaire ou un calendrier de l'avent.",
         "Création fan art non officielle, dessinée par nos soins. Retrouvez Pikachu, Évoli, Arcanin et les autres Pokémon de la collection plus bas sur cette page."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -789,6 +807,7 @@
       "slug": "dessous-de-plat-luffy-bois",
       "category": "manga-anime",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1865127564/dessous-de-plat-en-bois-luffy-cadeau-de",
@@ -823,6 +842,7 @@
       "slug": "carte-pokemon-3d-poussacha-bois",
       "category": "cartes-pokemon",
       "kind": "carte",
+      "wood": "tilleul",
       "price": 5.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/4404319125/carte-en-bois-3d-poussacha-pokemon",
@@ -832,13 +852,13 @@
       "description": "Carte 3D en bois représentant Poussacha. Gravure précise et couches superposées pour un effet de relief. Un objet décoratif unique pour les collectionneurs.",
       "description_long": [
         "Poussacha (n° 909 du Pokédex) est le starter Feu de la région de Paldea, apparu dans Pokémon Écarlate et Violet : un petit crocodile rouge et rond, gourmand et attachant, vite devenu l'un des Pokémon préférés de la nouvelle génération de dresseurs.",
-        "Comme toutes nos cartes Pokémon en bois, Poussacha reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois découpées et gravées pour un effet de relief 3D. Le grain du bois rend chaque exemplaire unique.",
+        "Comme toutes nos cartes Pokémon en bois, Poussacha reprend le format d'une carte à collectionner (6,3 × 8,8 cm) et superpose plusieurs couches de bois de tilleul découpées et gravées pour un effet de relief 3D. Le grain du bois rend chaque exemplaire unique.",
         "C'est le cadeau idéal pour un jeune dresseur qui a commencé l'aventure à Paldea : il se glisse dans une enveloppe, un calendrier de l'avent ou une pochette surprise, et trouve sa place sur une étagère ou dans un classeur.",
         "Création fan art non officielle, dessinée par nos soins. Les starters des autres générations peuvent être réalisés sur demande via notre carte Pokémon personnalisée."
       ],
       "details": [
         "Format carte à collectionner : 6,3 × 8,8 cm, épaisseur 0,6 cm",
-        "Superposition de couches de bois pour un effet de relief 3D",
+        "Superposition de couches de bois de tilleul pour un effet de relief 3D",
         "Gravure fine et précise réalisée avec soin"
       ],
       "featured": false,
@@ -854,6 +874,7 @@
       "slug": "dessous-de-plat-livai-bois",
       "category": "manga-anime",
       "kind": "dessous-de-plat",
+      "wood": "paulownia",
       "price": 12.99,
       "currency": "EUR",
       "url": "https://www.etsy.com/fr/listing/1876867223/dessous-de-plat-bois-livai-ackerman",
@@ -892,10 +913,10 @@
       "name": "Dessous de plat en bois",
       "kind": "dessous-de-plat",
       "h1": "Dessous de plat en bois gravé",
-      "seo_title": "Dessous de plat en bois gravé en Paulownia | Wooden Brothers",
-      "seo_description": "Tous nos dessous de plat en bois : rondins de Paulownia gravés de motifs animaux, manga, Disney ou personnalisés. Environ 20 cm, vernis, designs originaux.",
+      "seo_title": "Dessous de plat en bois gravé | Wooden Brothers",
+      "seo_description": "Tous nos dessous de plat en bois gravé : animaux, manga, Disney ou personnalisés, le plus souvent sur rondin de Paulownia. Designs originaux de l'atelier.",
       "tagline": "Tous nos rondins gravés, toutes collections confondues",
-      "intro": "Un dessous de plat en bois, c'est l'objet simple qui change une table : il protège des plats chauds, il est léger et il apporte la chaleur du bois naturel à la cuisine. Les nôtres sont gravés sur de véritables rondins de Paulownia d'environ 20 cm de diamètre, écorce comprise, puis vernis pour faciliter l'entretien.\n\nAnimaux, héros de manga, classiques Disney ou votre propre visuel : chaque motif est dessiné par nos soins. Retrouvez ici l'ensemble de nos dessous de plat, toutes collections confondues."
+      "intro": "Un dessous de plat en bois, c'est l'objet simple qui change une table : il protège des plats chauds, il est léger et il apporte la chaleur du bois naturel à la cuisine. La plupart des nôtres sont gravés sur de véritables rondins de Paulownia d'environ 20 cm de diamètre, écorce comprise, puis vernis pour faciliter l'entretien ; une étiquette signale sur leur page ceux en Paulownia et ceux en pin.\n\nAnimaux, héros de manga, classiques Disney ou votre propre visuel : chaque motif est dessiné par nos soins. Retrouvez ici l'ensemble de nos dessous de plat, toutes collections confondues."
     }
   ]
 }

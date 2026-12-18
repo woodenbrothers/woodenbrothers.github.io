@@ -48,7 +48,9 @@
   var ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   var ICON_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
   var ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  var ICON_RINGS = '<svg class="wood-tag__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.8"/><circle cx="12" cy="12" r="2.2"/></svg>';
   WB.ICON_EXT = ICON_EXT;
+  WB.ICON_RINGS = ICON_RINGS;
 
   /* ---------- en-tête ---------- */
   function initHeader() {
@@ -152,6 +154,19 @@
   function srcset(u) {
     return WB.imgSize(u, '300x300') + ' 300w, ' + WB.imgSize(u, '600x600') + ' 600w, ' + WB.imgSize(u, '800x800') + ' 800w';
   }
+
+  /* Bois de la création (paulownia, pin, tilleul) d'après data.woods, écrit par scripts/build.py ; null si inconnu */
+  var WOOD_KEY_RE = /^[a-z][a-z-]{1,30}$/;                     // même règle que WOOD_KEY_RE (scripts/build.py)
+  WB.wood = function (p, data) {
+    var woods = (data && data.woods) || {};
+    var key = p && p.wood;
+    return typeof key === 'string' && WOOD_KEY_RE.test(key) && Object.prototype.hasOwnProperty.call(woods, key) ? woods[key] : null;
+  };
+  WB.woodPage = function (w) { return w && /^\/journal\/[a-z0-9-]+$/.test(w.page || '') ? w.page : ''; };
+  WB.woodTag = function (p, data) {
+    var w = WB.wood(p, data);
+    return w ? '<span class="wood-tag wood-tag--' + esc(p.wood) + '">' + ICON_RINGS + esc(w.label) + '</span>' : '';
+  };
 
   /* Article vendu avec un bouton Shopify sur sa page création */
   WB.isShopify = function (p) { return !!(p && p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id)) && p.status !== 'unavailable'); };
@@ -323,8 +338,9 @@
     var badges = WB.badges(p).map(function (b) { return '<span class="badge ' + b[1] + '">' + esc(b[0]) + '</span>'; }).join('');
     var title = esc(p.short_title || p.title);
     var url = esc(WB.pageUrl(p));
+    var wood = WB.woodTag(p, data);
     return '' +
-      '<article class="product-card" data-id="' + esc(String(p.listing_id)) + '" data-category="' + esc(p.category) + '"' + (p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id)) ? ' data-shopify-id="' + esc(String(p.shopify_id)) + '"' : '') + (opts.reveal ? ' data-reveal' : '') + '>' +
+      '<article class="product-card" data-id="' + esc(String(p.listing_id)) + '" data-category="' + esc(p.category) + '"' + (wood ? ' data-wood="' + esc(p.wood) + '"' : '') + (p.shopify_id && /^\d{6,20}$/.test(String(p.shopify_id)) ? ' data-shopify-id="' + esc(String(p.shopify_id)) + '"' : '') + (opts.reveal ? ' data-reveal' : '') + '>' +
         '<div class="product-card__media">' +
           '<a class="product-card__link" href="' + url + '">' +
             (img0 ? '<img class="product-card__img" src="' + esc(WB.imgSize(img0, '600x600')) + '" srcset="' + esc(srcset(img0)) + '" sizes="' + esc(sizes) + '" alt="' + title + '" width="600" height="600" loading="' + (opts.eager ? 'eager' : 'lazy') + '" decoding="async">' : '') +
@@ -336,6 +352,7 @@
         '<div class="product-card__body">' +
           (cat && opts.showCategory !== false ? '<span class="product-card__cat">' + esc(cat.name) + '</span>' : '') +
           '<h3 class="product-card__title"><a href="' + url + '">' + title + '</a></h3>' +
+          (wood ? '<p class="product-card__wood">' + wood + '</p>' : '') +
           '<p class="product-card__price">' + esc(WB.price(p.price, p.currency)) + '</p>' +
         '</div>' +
         '<div class="product-card__actions">' +
@@ -395,6 +412,8 @@
     var cat = data.catBySlug[p.category];
     var images = p.images || [];
     var badges = WB.badges(p);
+    var wood = WB.wood(p, data);
+    var woodPage = WB.woodPage(wood);
     var thumbs = images.length > 1 ? '<div class="modal__thumbs">' + images.map(function (u, k) {
       return '<button type="button" class="modal__thumb' + (k === 0 ? ' is-active' : '') + '" data-thumb="' + k + '" aria-label="Photo ' + (k + 1) + '"><img src="' + esc(WB.imgSize(u, '300x300')) + '" alt="" loading="lazy"></button>';
     }).join('') + '</div>' : '';
@@ -411,6 +430,7 @@
         '<div class="modal__info">' +
           (cat ? '<span class="modal__cat">' + esc(cat.name) + '</span>' : '') +
           '<h2 class="modal__title">' + esc(p.short_title || p.title) + '</h2>' +
+          (wood ? '<p class="modal__wood">' + WB.woodTag(p, data) + (woodPage ? ' <a href="' + esc(woodPage) + '">' + esc(wood.more || 'Découvrir ce bois') + '</a>' : '') + '</p>' : '') +
           '<p class="modal__price">' + esc(WB.price(p.price, p.currency)) + (p.free_shipping ? '<small>Livraison offerte</small>' : '') + '</p>' +
           (p.status === 'unavailable' ? '<p class="notice"><strong>Momentanément indisponible.</strong> <a href="/contact">Contactez-nous</a> pour être prévenu de son retour.</p>' : '') +
           (p.description ? '<p class="modal__desc">' + esc(p.description) + '</p>' : '') +

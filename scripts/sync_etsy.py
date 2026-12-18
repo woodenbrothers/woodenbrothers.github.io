@@ -11,7 +11,7 @@ Le script interroge l'API publique d'Etsy avec une simple clé d'application
   * informations de la boutique (note moyenne, nombre d'avis, favoris).
 
 Les champs « éditoriaux » du catalogue (short_title, description, details,
-kind, featured, free_shipping, hidden, category si category_locked) sont
+kind, wood, featured, free_shipping, hidden, category si category_locked) sont
 conservés d'une synchronisation à l'autre : vous pouvez les retoucher à la
 main dans data/products.json, ils ne seront pas écrasés.
 
@@ -46,7 +46,7 @@ REVIEWS_FILE = ROOT / "data" / "reviews.json"
 
 # Champs du catalogue que la synchronisation ne doit jamais écraser.
 EDITORIAL_FIELDS = ("short_title", "slug", "seo_title", "seo_description", "description", "description_long",
-                    "details", "kind", "featured", "free_shipping", "hidden", "category_locked", "share_url", "shopify")
+                    "details", "kind", "wood", "featured", "free_shipping", "hidden", "category_locked", "share_url", "shopify")
 
 # Règles de rattachement d'une section Etsy à une catégorie du site.
 # (mot-clé normalisé contenu dans le titre de la section -> slug de catégorie)
@@ -384,6 +384,7 @@ def merge(data: dict, shop: dict, sections: dict, listings: list) -> dict:
             "slug": slug,
             "category": category,
             "kind": kind,
+            "wood": old.get("wood") or "",      # bois (paulownia, pin, tilleul) : à renseigner pour un nouvel article
             "price": round(amount, 2) if amount is not None else None,
             "currency": price.get("currency_code") or old.get("currency") or "EUR",
             "url": safe_listing_url(l.get("url"), old.get("url"), lid),

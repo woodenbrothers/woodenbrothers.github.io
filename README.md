@@ -6,13 +6,18 @@ script Python et hébergé sur GitHub Pages, sans cookie ni outil de mesure d'au
 
 ## Comment le site est publié
 
-À chaque push sur `main`, le workflow « Deploy static content to Pages » :
+À chaque push sur `main`, et tous les jours à 05:41 UTC (pour reprendre les prix, le stock et le bois réglés dans
+Shopify), le workflow « Deploy static content to Pages » :
 
 1. récupère les photos des créations et les convertit en WebP (`scripts/images.py`, résultat mis en cache) ;
 2. construit le site dans `_site/` (`scripts/build.py`) : copie des pages sources, grilles de produits pré-rendues,
    **une page par création** (`/creations/<slug>/`) et **une page par collection** (`/collections/<slug>/`),
    `sitemap.xml`, `llms.txt`, données structurées schema.org ;
-3. publie `_site/` sur GitHub Pages et prévient les moteurs compatibles IndexNow (Bing…).
+3. publie `_site/` sur GitHub Pages et prévient les moteurs compatibles IndexNow (Bing…) ; la construction quotidienne
+   ne les prévient pas (les adresses ne changent pas).
+
+GitHub met en pause les tâches planifiées d'un dépôt resté 60 jours sans nouveau commit : un bandeau de l'onglet
+Actions permet alors de les réactiver.
 
 Aperçu en local :
 
@@ -42,7 +47,7 @@ python3 scripts/build.py && npx serve _site     # puis http://localhost:3000
 | `scripts/indexnow.py` + `<clé>.txt` | Notification IndexNow après déploiement |
 | `.github/workflows/static.yml` | Build + déploiement GitHub Pages |
 | `.github/workflows/sync-etsy.yml` | Synchronisation Etsy quotidienne (si la clé API est configurée) |
-| `robots.txt`, `CNAME`, `google*.html`, `og-image.jpg`, `Images/` | Fichiers techniques, logo et icônes |
+| `robots.txt`, `CNAME`, `google*.html`, `og-image.jpg`, `Images/` | Fichiers techniques, logo, icônes et illustration de l'article sur le pin (`Images/bois-de-pin.svg`) |
 
 ## Mettre à jour les articles
 
@@ -60,7 +65,7 @@ redéploie le site. Il ne fait rien tant que la clé API n'est pas configurée.
 
 À chaque synchronisation, les champs venant d'Etsy (`title`, `price`, `url`, `images`, `quantity`, `etsy_section_id`,
 `created_timestamp`, `featured`) sont mis à jour ; les champs rédactionnels (`short_title`, `slug`, `seo_title`,
-`seo_description`, `description`, `description_long`, `details`, `kind`, `free_shipping`, `share_url`, `shopify`, `hidden`)
+`seo_description`, `description`, `description_long`, `details`, `kind`, `wood`, `free_shipping`, `share_url`, `shopify`, `hidden`)
 sont conservés. Un nouvel article reçoit un slug, un texte dérivé de sa fiche Etsy et une page : relisez-le et
 rédigez sa `description_long`. Un article qui disparaît d'Etsy (vendu, désactivé) passe en `"status": "unavailable"` :
 sa page reste en ligne avec un bandeau et il sort des grilles ; mettez `"hidden": true` pour le retirer tout à fait.
@@ -78,6 +83,7 @@ Modifiez la liste `products` de `data/products.json`. Champs d'un article :
 | `slug` | Adresse de la page : `/creations/<slug>/` (ne plus changer une fois en ligne) |
 | `category` | Slug d'une entrée de `categories` (`animaux`, `manga-anime`, `cartes-pokemon`, `disney`, `horloges`, `personnalise`) |
 | `kind` | `dessous-de-plat`, `carte`, `horloge` ou `autre` : choisit les textes « bois / entretien / cadeau / FAQ » de la page |
+| `wood` | Bois de la création : `paulownia`, `pin`, `tilleul`, ou `""` s'il n'est pas connu (pas d'étiquette). Pour un article vendu sur Shopify, le champ « Bois » de Shopify l'emporte (voir « Bois des créations ») |
 | `description` | Texte court (aperçu rapide, catalogue) |
 | `description_long` | Liste de paragraphes propres à la création, affichés sur sa page (150 mots minimum conseillés) |
 | `details` | Liste à puces (dimensions, finition…) |
@@ -120,13 +126,71 @@ réussie en direct ; si elle échoue, rien ne s'affiche. Facultatif : un jeton S
 création (en cas d'échec, le panier test prend le relais). Garde-fou : un article à 0 € ou introuvable sur Shopify garde son
 lien Etsy (le build l'indique dans son journal). « Livraison offerte » ne s'affiche pour un article Shopify que si `"free_shipping": true` figure dans son bloc
 `shopify` (le réglage Etsy est ignoré). Pour les créations sur mesure, la page affiche un formulaire (Pokémon souhaité, ou texte / visuel) obligatoire
-avant l'ajout au panier : la demande est attachée à l'article et apparaît dans la commande Shopify, sous le produit. Le site est reconstruit à chaque push sur `main` ;
-après un changement de prix sur Shopify, relancez « Deploy static content to Pages » dans l'onglet Actions.
+avant l'ajout au panier : la demande est attachée à l'article et apparaît dans la commande Shopify, sous le produit. Le site est reconstruit à chaque push sur `main` et
+tous les jours ; après un changement de prix sur Shopify, relancez « Deploy static content to Pages » dans l'onglet
+Actions pour ne pas attendre le lendemain.
 
 Le build ajoute le bouton sur la page de la création, remplace « Commander sur Etsy » par « Acheter » dans les
 grilles et n'ouvre la politique de sécurité (CSP) aux serveurs Shopify que sur ces pages. `assets/js/shopify-buy.js`
 charge le script Shopify, traduit les textes, applique les couleurs du site et empêche les cookies de suivi Shopify ;
 le panier est mémorisé dans le navigateur. Les ventes Shopify sont régies par `cgv.html`.
+
+## Bois des créations (Paulownia, pin, tilleul)
+
+Chaque création peut porter son bois : une étiquette « Bois de pin », « Bois de Paulownia » ou « Bois de tilleul »
+s'affiche sur sa vignette (accueil, catalogue, collections, guides), sur sa page (avec un lien vers l'article du journal
+consacré à ce bois quand il existe), dans l'aperçu rapide et dans les données lues par Google (`material`). Le catalogue
+et les pages collection proposent un filtre « Bois », avec une adresse à partager (ex. `/produits?bois=pin`) : il ne
+propose que les bois présents dans la sélection affichée, et n'apparaît que si elle en compte au moins deux. Les textes
+« Le bois » et « L'entretien » de la page suivent le bois de la création. Sans bois renseigné (l'horloge, aujourd'hui),
+rien ne s'affiche et les textes restent généraux.
+
+**Régler le bois dans Shopify** (recommandé : le site le reprend tout seul) :
+
+1. Une seule fois, créez le champ. Dans l'admin Shopify : *Paramètres > Métachamps et métaobjets* (anciennement
+   *Données personnalisées*) *> Produits > Ajouter une définition*.
+   - Nom : `Bois` ; espace de nom et clé : `custom.bois` (Shopify le propose tout seul à partir du nom).
+   - Type : *Texte sur une ligne* (*Single line text*), **une seule valeur** (*One*, pas une liste).
+   - Validation : dans *Expression régulière* (*Regular expression*), collez `^(Paulownia|Pin|Tilleul)$`. Shopify
+     refuse alors toute autre valeur (faute de frappe). Si votre écran propose plutôt *Limiter aux choix
+     prédéfinis*, cochez-le et ajoutez les trois choix `Paulownia`, `Pin`, `Tilleul` : le résultat est le même.
+   - Options : activez **Storefront API access** (accès *Vitrines*) : sans lui, le site ne peut pas lire le champ (il
+     garde alors le bois de `data/products.json`). Facultatif : *Filter on the product list* permet de filtrer vos
+     produits par bois dans l'admin Shopify.
+   - Enregistrez.
+2. Sur chaque produit (*Produits >* le produit), en bas de la page, section *Métachamps* : écrivez `Paulownia`, `Pin`
+   ou `Tilleul` dans le champ « Bois » (ou choisissez-le dans la liste), puis enregistrez. Laissez vide si le bois
+   n'est pas connu.
+3. Le site reprend le bois au prochain déploiement : chaque jour automatiquement, ou tout de suite avec *Actions >
+   Deploy static content to Pages > Run workflow*.
+
+Le site ignore les majuscules, les accents et les espaces en trop (« pin », « PIN » et « Pin » sont acceptés) ; si le
+champ a été créé par erreur en *liste de valeurs*, la première valeur est prise. Une valeur inconnue est ignorée et signalée
+dans le journal du déploiement (étape « Construire le site »), comme tout changement de bois. Si Shopify ne répond pas
+ou si le champ est vide, le site garde le bois de `data/products.json`.
+
+**Articles vendus seulement sur Etsy** (sans bloc `shopify`) : le bois se règle dans `data/products.json`, champ `wood`
+de l'article (`paulownia`, `pin`, `tilleul` ou `""`). Pensez aussi à renseigner `wood` pour un nouvel article ajouté par
+la synchronisation Etsy.
+
+Bon à savoir :
+
+- Quand vous changez le bois d'une création, relisez sa description : le déploiement affiche « ATTENTION bois » si le
+  texte d'une création parle d'un autre bois que le sien (ex. passée en « Pin » mais décrite comme « rondin de
+  Paulownia »).
+- Les textes généraux disent que la plupart des dessous de plat sont en Paulownia et que les cartes Pokémon sont en
+  tilleul : à revoir si cela change.
+- Les noms, étiquettes, présentations, conseils d'entretien et articles du journal de chaque bois sont réglés dans
+  `WOODS` (`scripts/build.py`). Pour un nouveau bois, par exemple « Pin maritime » :
+  1. ajoutez une entrée à `WOODS` en copiant celle du pin. Son `name` est le nom du choix Shopify (`Pin maritime`) et sa
+     **clé** est ce nom en minuscules, sans accent, espaces remplacés par des tirets : `"pin-maritime"` (`"chene"`
+     pour « Chêne »). C'est aussi la valeur du champ `wood` de `data/products.json` et de l'adresse `?bois=pin-maritime`.
+     Le build s'arrête avec un message si la clé ne correspond pas au nom ;
+  2. ajoutez ses couleurs dans `assets/css/style.css`, à côté de celles des autres bois :
+     `.wood-tag--<clé> .wood-tag__icon` (icône de l'étiquette) et `.wood-dot--<clé>` (pastille du filtre « Bois ») ;
+  3. ajoutez le nom comme choix du champ « Bois » dans Shopify.
+- Article du journal pour un bois : `journal/bois-de-pin.html` est un exemple ; sa grille « Nos créations en pin » se
+  remplit toute seule (voir « Écrire un guide dans le journal »), avec un message tant qu'aucune création n'est en pin.
 
 ## Suivi des commandes (sur votre ordinateur)
 
@@ -211,8 +275,13 @@ de `journal.html`. Pour insérer des cartes produit dans un guide (ou n'importe 
 <div class="product-grid"><!-- wb:products ids="1838716908,1836879420" --><!-- /wb:products --></div>
 ```
 
-Le build remplit automatiquement les cartes. L'en-tête et le pied de page des pages générées sont copiés depuis
-`index.html` : modifiez-les là.
+Le build remplit automatiquement les cartes. Autres formes :
+
+- `<!-- wb:products wood="pin" max="6" -->` : les créations en vente dans ce bois (`kind="dessous-de-plat"` pour un
+  seul type de pièce) ; tant qu'il n'y en a aucune, un court message s'affiche à la place ;
+- `<!-- wb:products ids="…" wood="paulownia" -->` : les créations choisies, seulement si elles sont bien dans ce bois.
+
+L'en-tête et le pied de page des pages générées sont copiés depuis `index.html` : modifiez-les là.
 
 ## Modifier le site
 

@@ -14,6 +14,8 @@ Ce que fait le build :
     soit lisible par Google et les IA sans JavaScript ;
   * génère une page par création (/creations/<slug>/) et une page par collection
     (/collections/<slug>/) avec données structurées (schema.org) ;
+  * lit sur Shopify le prix, le stock et le bois (champ produit « Bois », custom.bois)
+    de chaque création vendue sur le site (registre des bois : WOODS) ;
   * génère sitemap.xml et llms.txt.
 
 L'en-tête et le pied de page des pages générées sont extraits de index.html
@@ -52,6 +54,7 @@ ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 ICON_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>'
 ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>'
 ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>'
+ICON_RINGS = '<svg class="wood-tag__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.8"/><circle cx="12" cy="12" r="2.2"/></svg>'
 
 MADE_IN_FR = "Fabriqué dans notre atelier et expédié depuis la France"
 MADE_IN_FR_LONG = ("Toutes nos créations sont dessinées et fabriquées dans notre atelier, puis expédiées depuis la France, "
@@ -63,45 +66,105 @@ MADE_IN_FR_LONG = ("Toutes nos créations sont dessinées et fabriquées dans no
 SHIPPING_DEFAULTS = {"country": "FR", "rate": None, "currency": "EUR", "handling_days": None, "transit_days": None}
 RETURNS_DEFAULTS = {"country": "FR", "days": 14, "fees": "customer"}
 
-# Textes par type de pièce (modifiables)
+# Bois des créations (modifiables). Le bois d'une création se règle dans Shopify, champ personnalisé produit
+# « Bois » (custom.bois : Paulownia, Pin ou Tilleul), ou dans data/products.json, champ "wood" (paulownia, pin,
+# tilleul, ou "" si inconnu) pour les articles vendus seulement sur Etsy. Une valeur Shopify reconnue l'emporte.
+# Clé d'un bois : son nom (le choix du champ Shopify) en minuscules, sans accent, espaces remplacés par des tirets
+# (« Pin maritime » -> "pin-maritime"), vérifiée par check_woods() ; couleurs .wood-tag--<clé> et .wood-dot--<clé>
+# à ajouter dans assets/css/style.css.
+#   name : nom affiché (filtre du catalogue) ; label : étiquette et matière déclarée à Google ; bois : « en bois de … »
+#   about : courte présentation ; care : conseil d'entretien propre à ce bois ; page : article du journal (ou None)
+#   empty : message des grilles « Nos créations en … » tant qu'aucune création n'est dans ce bois
+WOODS = {
+    "paulownia": {
+        "name": "Paulownia",
+        "label": "Bois de Paulownia",
+        "bois": "bois de Paulownia",
+        "about": "Le Paulownia est l'un des bois de feuillu les plus légers. Stable, au grain clair et régulier, il fait ressortir la gravure ; l'arbre pousse très vite et repart de la souche après la coupe.",
+        "care": "Le Paulownia est un bois tendre : évitez les éponges abrasives et les objets pointus, qui marqueraient sa surface.",
+        "page": "/journal/bois-de-paulownia",
+        "more": "Tout savoir sur le Paulownia",
+        "empty": "Aucune création en Paulownia n'est disponible pour le moment.",
+    },
+    "pin": {
+        "name": "Pin",
+        "label": "Bois de pin",
+        "bois": "bois de pin",
+        "about": "Le pin est un résineux très répandu en Europe, au bois clair et chaleureux : ses cernes bien marqués et ses nœuds lui donnent un veinage caractéristique, et sa teinte se patine doucement vers le miel avec le temps.",
+        "care": "Le pin est un bois résineux et assez tendre : évitez les éponges abrasives. Près d'un nœud, un peu de résine peut perler à la chaleur : laissez-la durcir, puis retirez-la délicatement, sans solvant.",
+        "page": "/journal/bois-de-pin",
+        "more": "Tout savoir sur le pin",
+        "empty": "Nos premières créations en pin arrivent bientôt dans la boutique.",
+    },
+    "tilleul": {
+        "name": "Tilleul",
+        "label": "Bois de tilleul",
+        "bois": "bois de tilleul",
+        "about": "Le tilleul est un bois de feuillu clair, tendre et homogène, au grain très fin : un classique de la sculpture sur bois, qui se prête bien à la découpe de précision.",
+        "care": "Le tilleul est un bois clair et tendre, dont la teinte évolue doucement à la lumière : manipulez la pièce avec délicatesse.",
+        "page": None,
+        "more": "",
+        "empty": "Aucune création en tilleul n'est disponible pour le moment.",
+    },
+}
+
+# Textes par type de pièce (modifiables). {bois} devient « bois de Paulownia », « bois de pin »… ou « bois » si le
+# bois de la création n'est pas renseigné. "by_wood" remplace des textes pour un bois précis (ex. les rondins de
+# Paulownia de nos dessous de plat) : sans entrée pour le bois de la création, les textes généraux s'appliquent.
+_DDP_FAQ_HEAT = ("Peut-on poser un plat très chaud dessus ?", "Oui, c'est son rôle : il protège la table des plats et casseroles sortant du four. Évitez simplement le contact direct avec une flamme ou une plaque brûlante pendant une longue durée.")
+_DDP_FAQ_CUSTOM = ("Le motif peut-il être personnalisé ?", "Oui : nous proposons un dessous de plat personnalisé gravé d'après votre photo, votre dessin ou votre texte. Voir la collection « Sur mesure ».")
+_DDP_FAQ_SHIP = ("D'où est-il expédié ?", "De France. Chaque dessous de plat est fabriqué dans notre atelier puis expédié depuis la France, soigneusement emballé. Les délais et frais de livraison sont indiqués au moment de la commande.")
 KINDS = {
     "dessous-de-plat": {
         "label": "Dessous de plat",
         "plural": "dessous de plat",
-        "subtitle": "Dessous de plat en bois de Paulownia, gravé dans notre atelier en France",
+        "subtitle": "Dessous de plat en {bois}, gravé dans notre atelier en France",
         "title": "{name} en bois gravé | Wooden Brothers",
         "ld_name": "{name} en bois gravé",
         "alt": "{name} en bois gravé",
-        "caption": "{name} : rondin de Paulownia gravé dans notre atelier, fabriqué et expédié depuis la France.",
+        "caption": "{name} : dessous de plat en {bois} gravé dans notre atelier, fabriqué et expédié depuis la France.",
         "why": [
-            "Un véritable rondin de Paulownia, écorce comprise : chaque pièce est unique",
+            "Une pièce en bois naturel : le grain et les nuances rendent chaque exemplaire unique",
             "Protège votre table des plats chauds tout en décorant la cuisine",
-            "Motif dessiné par nos soins et gravé avec finesse, vernis de protection",
+            "Motif dessiné par nos soins et gravé avec finesse",
         ],
-        "wood": "Nos dessous de plat sont découpés dans des rondins de Paulownia, un bois naturellement léger, résistant et élégant, qui pousse vite et stocke beaucoup de CO₂. Son grain clair met en valeur la gravure.",
+        "wood": "Chaque dessous de plat est découpé et gravé dans notre atelier : le grain et les nuances du bois rendent chaque pièce unique.",
         "care": "Un chiffon doux légèrement humide suffit. Évitez le lave-vaisselle et les immersions prolongées : le bois est une matière vivante qui n'aime pas l'eau stagnante. Laissez sécher à plat, à l'abri d'une source de chaleur directe.",
         "gift": "Un cadeau utile et décoratif pour une pendaison de crémaillère, un anniversaire, Noël, la fête des mères ou des pères. Il se glisse facilement dans un paquet et ne craint pas le transport.",
         "faq": [
-            ("Quelles sont les dimensions ?", "Environ 20 cm de diamètre pour 2 cm d'épaisseur. Chaque rondin étant naturel, le diamètre et la forme varient légèrement d'une pièce à l'autre."),
-            ("Peut-on poser un plat très chaud dessus ?", "Oui, c'est son rôle : il protège la table des plats et casseroles sortant du four. Évitez simplement le contact direct avec une flamme ou une plaque brûlante pendant une longue durée."),
-            ("Le motif peut-il être personnalisé ?", "Oui : nous proposons un dessous de plat personnalisé gravé d'après votre photo, votre dessin ou votre texte. Voir la collection « Sur mesure »."),
-            ("D'où est-il expédié ?", "De France. Chaque dessous de plat est fabriqué dans notre atelier puis expédié depuis la France, soigneusement emballé. Les délais et frais de livraison sont indiqués au moment de la commande."),
+            ("Quelles sont les dimensions ?", "Elles sont indiquées dans la description de la création. Le bois étant naturel, elles varient légèrement d'une pièce à l'autre."),
+            _DDP_FAQ_HEAT, _DDP_FAQ_CUSTOM, _DDP_FAQ_SHIP,
         ],
+        "by_wood": {
+            "paulownia": {
+                "caption": "{name} : rondin de Paulownia gravé dans notre atelier, fabriqué et expédié depuis la France.",
+                "why": [
+                    "Un véritable rondin de Paulownia, écorce comprise : chaque pièce est unique",
+                    "Protège votre table des plats chauds tout en décorant la cuisine",
+                    "Motif dessiné par nos soins et gravé avec finesse, vernis de protection",
+                ],
+                "wood": "Ce dessous de plat est découpé dans un rondin de Paulownia, un bois naturellement léger, résistant et élégant, qui pousse vite et stocke du CO₂ pendant sa croissance. Son grain clair met en valeur la gravure.",
+                "faq": [
+                    ("Quelles sont les dimensions ?", "Environ 20 cm de diamètre pour 2 cm d'épaisseur. Chaque rondin étant naturel, le diamètre et la forme varient légèrement d'une pièce à l'autre."),
+                    _DDP_FAQ_HEAT, _DDP_FAQ_CUSTOM, _DDP_FAQ_SHIP,
+                ],
+            },
+        },
     },
     "carte": {
         "label": "Carte Pokémon en bois 3D",
         "plural": "cartes Pokémon en bois 3D",
-        "subtitle": "Carte Pokémon en bois 3D gravée en relief, format carte à collectionner",
+        "subtitle": "Carte Pokémon 3D en {bois}, gravée en relief, format carte à collectionner",
         "title": "{name} en bois 3D | Wooden Brothers",
         "ld_name": "{name} en bois 3D",
         "alt": "{name} en bois 3D",
-        "caption": "{name} en bois 3D : couches de bois gravées puis superposées dans notre atelier, fabriquée et expédiée depuis la France.",
+        "caption": "{name} en bois 3D : couches de {bois} gravées puis superposées dans notre atelier, fabriquée et expédiée depuis la France.",
         "why": [
-            "Format carte à collectionner (6,3 × 8,8 cm), relief 3D par superposition de couches de bois",
+            "Format carte à collectionner (6,3 × 8,8 cm), relief 3D par superposition de couches de {bois}",
             "Un objet de collection original, à exposer, à glisser dans un classeur ou à offrir",
             "Modèle dessiné par nos soins, gravure fine et assemblage soigné",
         ],
-        "wood": "Chaque carte est composée de plusieurs couches de bois fin, découpées et gravées puis superposées pour créer la profondeur. Le bois naturel donne à chaque exemplaire des nuances de teinte qui lui sont propres.",
+        "wood": "Chaque carte est composée de plusieurs couches fines de {bois}, découpées et gravées puis superposées pour créer la profondeur. Le bois naturel donne à chaque exemplaire des nuances de teinte qui lui sont propres.",
         "care": "À conserver à l'abri de l'humidité et du soleil direct, comme une carte à collectionner classique. Un dépoussiérage avec un chiffon sec suffit.",
         "gift": "Le petit cadeau Pokémon qui change : pour un anniversaire, un calendrier de l'avent, une pochette surprise, ou pour compléter la collection d'un dresseur. Il se glisse dans une enveloppe.",
         "faq": [
@@ -114,7 +177,7 @@ KINDS = {
     "horloge": {
         "label": "Horloge murale",
         "plural": "horloges",
-        "subtitle": "Horloge murale en bois conçue et fabriquée dans notre atelier en France",
+        "subtitle": "Horloge murale en {bois} conçue et fabriquée dans notre atelier en France",
         "title": "{name} artisanale | Wooden Brothers",
         "ld_name": "{name}",
         "alt": "{name}",
@@ -135,7 +198,7 @@ KINDS = {
     "autre": {
         "label": "Création en bois",
         "plural": "créations",
-        "subtitle": "Création en bois conçue et fabriquée dans notre atelier en France",
+        "subtitle": "Création en {bois} conçue et fabriquée dans notre atelier en France",
         "title": "{name} | Wooden Brothers",
         "ld_name": "{name}",
         "alt": "{name}",
@@ -147,6 +210,25 @@ KINDS = {
         "faq": [],
     },
 }
+
+
+def kind_texts(kind: str, wood: str = "") -> dict:
+    """Textes d'un type de pièce pour un bois donné (« » = bois non renseigné) : {bois} remplacé, textes propres au
+    bois (by_wood) appliqués ; "wood_about" = présentation du bois à ajouter (sauf si by_wood a son propre texte),
+    conseil d'entretien du bois ajouté à celui du type de pièce."""
+    base = KINDS.get(kind) or KINDS["autre"]
+    w = WOODS.get(wood or "")
+    special = (base.get("by_wood") or {}).get(wood or "", {}) if w else {}
+    k = {key: val for key, val in base.items() if key != "by_wood"}
+    k.update(special)
+    bois = w["bois"] if w else "bois"
+    for key in ("subtitle", "caption", "wood", "care"):
+        k[key] = k[key].replace("{bois}", bois)
+    k["why"] = [x.replace("{bois}", bois) for x in k["why"]]
+    k["wood_about"] = w["about"] if w and "wood" not in special else ""
+    if w:
+        k["care"] = f'{k["care"]} {w["care"]}'
+    return k
 
 
 # --------------------------------------------------------------------------- #
@@ -260,6 +342,70 @@ def fingerprint(html_text: str) -> str:
     return html_text
 
 
+def strip_accents(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+
+
+WOOD_KEY_RE = re.compile(r"^[a-z][a-z-]{1,30}$")   # clé d'un bois (même règle dans assets/js/site.js)
+WOOD_VALUE_MAX = 200                                 # au-delà, une valeur reçue n'est pas un nom de bois : ignorée
+
+
+def wood_key(name: str) -> str:
+    """Nom d'un bois -> clé de WOODS : minuscules, sans accent, espaces remplacés par des tirets
+    (« Pin » -> "pin", « Pin maritime » -> "pin-maritime", « Chêne » -> "chene")."""
+    return "-".join(strip_accents(name).lower().replace("-", " ").split())
+
+
+def check_woods() -> None:
+    """Arrête le build si une clé de WOODS ne peut pas servir : elle doit être le nom du bois (choix du champ Shopify
+    « Bois ») écrit en minuscules, sans accent, espaces remplacés par des tirets, sinon le site ne la reconnaîtrait pas."""
+    errors = [f"clé \"{k}\" : attendu \"{wood_key(w.get('name', ''))}\" (nom « {w.get('name', '')} » en minuscules, "
+              "sans accent, espaces remplacés par des tirets)"
+              for k, w in WOODS.items() if not WOOD_KEY_RE.match(k) or wood_key(w.get("name", "")) != k]
+    if errors:
+        raise SystemExit("ERREUR WOODS (scripts/build.py) : " + " ; ".join(errors))
+
+
+def parse_wood(value):
+    """Bois d'une création -> clé de WOODS ("paulownia", "pin", "tilleul").
+    Accepte le texte du champ Shopify (« Pin », « pin », « PIN ») et la forme liste de Shopify ('["Pin"]' : premier
+    élément), sans tenir compte de la casse, des accents ni des espaces (voir wood_key). Renvoie "" si la valeur est
+    vide ou absente, None si elle n'est pas reconnue (y compris une valeur trop longue ou un JSON invalide)."""
+    if isinstance(value, str) and len(value) > WOOD_VALUE_MAX:
+        return None
+    if isinstance(value, str) and value.strip().startswith("["):
+        try:
+            value = json.loads(value)
+        except (ValueError, RecursionError):
+            return None
+    if isinstance(value, list):
+        value = value[0] if value else ""
+    if value is None:
+        return ""
+    if not isinstance(value, str) or len(value) > WOOD_VALUE_MAX:
+        return None
+    key = wood_key(value)
+    if not key:
+        return ""
+    return key if key in WOODS else None
+
+
+def log_value(value) -> str:
+    """Valeur reçue de l'extérieur, montrée sans danger dans le journal du build (courte, caractères spéciaux échappés)."""
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return repr(text[:60] + ("…" if len(text) > 60 else ""))
+
+
+def wood_of(p: dict) -> dict | None:
+    return WOODS.get(p.get("wood") or "")
+
+
+def wood_tag(p: dict) -> str:
+    """Étiquette « Bois de … » (texte + icône décorative) ; vide si le bois n'est pas renseigné."""
+    w = wood_of(p)
+    return f'<span class="wood-tag wood-tag--{esc(p["wood"])}">{ICON_RINGS}{esc(w["label"])}</span>' if w else ""
+
+
 def jsonld(obj) -> str:
     # « </ » et « <!-- » sont échappés pour qu'aucune donnée ne puisse fermer la balise <script>
     txt = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\!--")
@@ -297,6 +443,12 @@ class Catalogue:
             p["page_url"] = f"/creations/{s}/"
             if not p.get("kind"):
                 p["kind"] = "autre"
+            wood = parse_wood(p.get("wood"))           # bois enregistré ; le champ Shopify « Bois » l'emporte (apply_shopify_live)
+            if wood is None:
+                print(f"  Bois : {p.get('short_title') or s} -> valeur \"wood\" ignorée ({log_value(p.get('wood'))}) ; "
+                      f"choisissez {', '.join(WOODS)} ou laissez vide")
+                wood = ""
+            p["wood"] = wood
             sp = p.get("shopify") or {}
             if self.shopify and p.get("status") != "unavailable" and SHOPIFY_ID_RE.match(str(sp.get("product_id", ""))):
                 p["shopify_id"] = str(sp["product_id"])
@@ -326,31 +478,56 @@ class Catalogue:
         with urllib.request.urlopen(req, timeout=25) as r:
             return json.load(r)
 
+    @staticmethod
+    def apply_shopify_wood(p: dict, node: dict) -> bool:
+        """Bois lu dans le champ personnalisé produit « Bois » (custom.bois) de Shopify. Une valeur reconnue remplace
+        celle de data/products.json ; champ vide ou absent : valeur du fichier ; valeur inconnue : ignorée (journal).
+        Seule une clé de WOODS est retenue : la valeur reçue n'entre jamais telle quelle dans les pages."""
+        mf = node.get("metafield")
+        raw = mf.get("value") if isinstance(mf, dict) else None
+        wood = parse_wood(raw)
+        name = p.get("short_title") or p["slug"]
+        if wood is None:
+            print(f"  Shopify : {name} -> champ « Bois » ignoré ({log_value(raw)}) ; "
+                  f"choix possibles : {', '.join(w['name'] for w in WOODS.values())}")
+            return False
+        if not wood:
+            return False
+        if wood != p.get("wood"):
+            before = WOODS[p["wood"]]["name"] if p.get("wood") in WOODS else "non renseigné"
+            print(f"  Shopify : {name} -> bois {WOODS[wood]['name']} (fichier : {before})")
+        p["wood"] = wood
+        return True
+
     def apply_shopify_live(self) -> None:
-        """Prix et disponibilité lus en direct sur la boutique Shopify (API Storefront publique) au moment du build.
-        En cas d'échec réseau, les prix enregistrés dans data/products.json sont utilisés."""
+        """Prix, disponibilité et bois (champ « Bois ») lus en direct sur la boutique Shopify (API Storefront publique)
+        au moment du build. En cas d'échec réseau, les prix et bois enregistrés dans data/products.json sont utilisés."""
         items = [p for p in self.all_products if p.get("shopify_id")]
         if not items:
             return
         ids = ",".join(f'"gid://shopify/Product/{p["shopify_id"]}"' for p in items)
-        query = "{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } } } } }" % ids
+        query = ("{ nodes(ids: [%s]) { ... on Product { id availableForSale priceRange { minVariantPrice { amount currencyCode } } "
+                 'metafield(namespace: "custom", key: "bois") { value } } } }') % ids
         try:
             res = self._storefront(query, self.shopify["token"])
         except Exception as e:  # noqa: BLE001
-            print(f"  Shopify : données en direct indisponibles ({e}) ; prix enregistrés utilisés")
+            print(f"  Shopify : données en direct indisponibles ({e}) ; prix et bois enregistrés utilisés")
             for p in items:
                 if p.get("_shopify_unpriced"):
                     self.drop_shopify(p, "aucun prix enregistré et Shopify injoignable")
             return
         live = {}
-        for n in (res.get("data") or {}).get("nodes") or []:
-            if n and n.get("id"):
+        data = res.get("data") if isinstance(res, dict) else None
+        for n in (data or {}).get("nodes") or []:
+            if isinstance(n, dict) and isinstance(n.get("id"), str):
                 live[n["id"].rsplit("/", 1)[-1]] = n
+        woods_read = 0
         for p in items:
             n = live.get(p["shopify_id"])
             if not n:
                 self.drop_shopify(p, "produit introuvable sur Shopify")
                 continue
+            woods_read += self.apply_shopify_wood(p, n)
             try:
                 amount = float(n["priceRange"]["minVariantPrice"]["amount"])
             except (KeyError, TypeError, ValueError):
@@ -374,6 +551,23 @@ class Catalogue:
         active = [p for p in items if p.get("shopify_id")]
         print(f"  Shopify : {sum(1 for p in active if not p.get('sold_out'))} article(s) avec bouton d'achat, "
               f"{sum(1 for p in active if p.get('sold_out'))} épuisé(s) ; « Dernier exemplaire » lu en direct sur le site")
+        print(f"  Shopify : bois lu dans le champ « Bois » pour {woods_read} article(s) sur {len(items)} "
+              "(les autres gardent le bois de data/products.json)")
+
+    def check_wood_texts(self) -> None:
+        """Signale une création dont le texte nomme un autre bois que le sien (ex. bois passé à « Pin » dans Shopify
+        alors que sa description parle encore de Paulownia) : le texte est à relire dans data/products.json."""
+        for p in self.all_products:
+            if p.get("wood") not in WOODS:
+                continue
+            text = " ".join(str(x) for x in [p.get("short_title"), p.get("description"), p.get("seo_title"), p.get("seo_description"),
+                                              *(p.get("description_long") or []), *(p.get("details") or [])] if x)
+            text = strip_accents(text).lower()
+            others = [w["name"] for k, w in WOODS.items()          # clé « pin-maritime » : « pin maritime » dans le texte
+                      if k != p["wood"] and re.search(r"\b" + re.escape(k).replace(r"\-", r"[\s-]+") + r"\b", text)]
+            if others:
+                print(f"  ATTENTION bois : {p.get('short_title') or p['slug']} est en {WOODS[p['wood']]['name']} mais son texte "
+                      f"parle de {', '.join(others)} : relisez sa description dans data/products.json")
 
     def in_category(self, slug: str) -> list:
         return [p for p in self.products if p["category"] == slug]
@@ -422,7 +616,7 @@ def product_card(p: dict, cat: Catalogue, show_category=True, reveal=True, eager
     b = "".join(f'<span class="badge {cls}">{esc(t)}</span>' for t, cls in badges(p))
     srcset = f"{img_size(img0, '300x300')} 300w, {img_size(img0, '600x600')} 600w, {img_size(img0, '800x800')} 800w" if img0 else ""
     return (
-        f'<article class="product-card" data-id="{p["listing_id"]}" data-category="{esc(p["category"])}"{(' data-shopify-id="' + p["shopify_id"] + '"') if p.get("shopify_id") else ""}{" data-reveal" if reveal else ""}>'
+        f'<article class="product-card" data-id="{p["listing_id"]}" data-category="{esc(p["category"])}"{(' data-wood="' + esc(p["wood"]) + '"') if wood_of(p) else ""}{(' data-shopify-id="' + p["shopify_id"] + '"') if p.get("shopify_id") else ""}{" data-reveal" if reveal else ""}>'
         f'<div class="product-card__media">'
         f'<a class="product-card__link" href="{p["page_url"]}">'
         + (f'<img class="product-card__img" src="{esc(img_size(img0, "600x600"))}" srcset="{esc(srcset)}" sizes="{esc(sizes)}" alt="{title}" width="600" height="600" loading="{"eager" if eager else "lazy"}" decoding="async">' if img0 else "")
@@ -434,7 +628,8 @@ def product_card(p: dict, cat: Catalogue, show_category=True, reveal=True, eager
         f'<div class="product-card__body">'
         + (f'<span class="product-card__cat">{esc(c["name"])}</span>' if c and show_category else "")
         + f'<h3 class="product-card__title"><a href="{p["page_url"]}">{title}</a></h3>'
-        f'<p class="product-card__price">{esc(price_fmt(p["price"], p.get("currency", "EUR")))}</p>'
+        + (f'<p class="product-card__wood">{wood_tag(p)}</p>' if wood_of(p) else "")
+        + f'<p class="product-card__price">{esc(price_fmt(p["price"], p.get("currency", "EUR")))}</p>'
         "</div>"
         f'<div class="product-card__actions">'
         f'<a class="btn btn--secondary btn--sm" href="{p["page_url"]}">Détails</a>'
@@ -451,6 +646,19 @@ def chips(cat: Catalogue, active: str) -> str:
         slug = c["slug"]
         out.append(f'<a class="chip{" is-active" if active == slug else ""}" href="/collections/{slug}/" data-filter="{slug}"{" data-kind=\"" + c["kind"] + "\"" if c.get("kind") else ""}>{esc(c["name"])} <span class="chip__count">{len(items)}</span></a>')
     return "".join(out)
+
+
+def wood_filter(items: list) -> str:
+    """Filtre « Bois » du catalogue et des pages collection (activé par assets/js/catalogue.js, adresse ?bois=pin).
+    Masqué sans JavaScript. Seuls les bois présents dans la sélection affichée sont proposés, et catalogue.js n'affiche
+    le filtre que si elle compte au moins deux bois (ou si un bois est choisi par un lien ?bois=)."""
+    opts = [f'<button type="button" class="wood-filter__opt is-active" data-wood="" aria-pressed="true">Tous <span class="chip__count">{len(items)}</span></button>']
+    for key, w in WOODS.items():
+        n = sum(1 for p in items if p.get("wood") == key)
+        opts.append(f'<button type="button" class="wood-filter__opt" data-wood="{key}" aria-pressed="false"{"" if n else " hidden"}>'
+                    f'<span class="wood-dot wood-dot--{key}" aria-hidden="true"></span>{esc(w["name"])} <span class="chip__count">{n}</span></button>')
+    return ('<div class="wood-filter" id="wood-filter" role="group" aria-label="Filtrer par bois" hidden>'
+            '<span class="wood-filter__label" aria-hidden="true">Bois</span>' + "".join(opts) + "</div>")
 
 
 # --------------------------------------------------------------------------- #
@@ -655,7 +863,8 @@ def faq_html(items: list) -> str:
 
 
 def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
-    kind = KINDS.get(p["kind"], KINDS["autre"])
+    kind = kind_texts(p["kind"], p.get("wood"))
+    wood = wood_of(p)
     c = cat.cat_by_slug.get(p["category"], {"name": "Nos créations", "slug": ""})
     name = p.get("short_title") or p["title"]
     images = p.get("images") or []
@@ -682,7 +891,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
         "description": p.get("description", ""),
         "sku": str(p["listing_id"]),
         "brand": {"@type": "Brand", "name": BRAND},
-        "material": "Bois de Paulownia" if p["kind"] == "dessous-de-plat" else "Bois",
+        "material": wood["label"] if wood else "Bois",
         "category": kind["label"],
         "countryOfOrigin": {"@type": "Country", "name": "FR"},
         "url": SITE + p["page_url"],
@@ -750,7 +959,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
     faq = list(kind.get("faq") or [])
     if customizable:
         if p["kind"] == "dessous-de-plat" and len(why) > 2:
-            why[2] = "Gravé d'après votre photo, votre dessin ou votre texte, vernis de protection"
+            why[2] = "Gravé d'après votre photo, votre dessin ou votre texte" + (", vernis de protection" if "vernis" in why[2] else "")
         elif p["kind"] == "carte" and len(why) > 2:
             why[2] = "Votre Pokémon dessiné par nos soins, gravure fine et assemblage soigné"
         faq = [qa for qa in faq if qa[0] not in ("Le motif peut-il être personnalisé ?", "Puis-je demander un autre Pokémon ?")]
@@ -811,6 +1020,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
       <span class="eyebrow">{esc(c["name"])}</span>
       <h1 class="product-info__title">{esc(name)}</h1>
       <p class="product-info__sub">{esc(kind["subtitle"])}</p>
+      {('<p class="product-info__wood">' + wood_tag(p) + ((' <a href="' + esc(wood["page"]) + '">' + esc(wood["more"]) + '</a>') if wood["page"] else '') + '</p>') if wood else ''}
       {review_summary(cat, " review-strip--product")}
       <p class="product-info__price">{esc(price_fmt(p["price"], p.get("currency", "EUR")))} <small>{"Livraison offerte" if p.get("free_shipping") else ("Frais de livraison calculés à la commande" if shopify else "Frais de livraison calculés sur Etsy")}</small></p>
       {stock_label}
@@ -827,7 +1037,7 @@ def product_page(p: dict, cat: Catalogue, header: str, footer: str) -> str:
 
   <section class="section section--tight section--alt">
     <div class="container info-cols">
-      <div class="info-col"><h2>Le bois</h2><p>{esc(kind["wood"])}</p></div>
+      <div class="info-col"><h2>Le bois</h2><p>{esc(kind["wood"])}</p>{('<p>' + esc(kind["wood_about"]) + '</p>') if kind["wood_about"] else ''}{('<p><a class="link" href="' + esc(wood["page"]) + '">' + esc(wood["more"]) + '</a></p>') if wood and wood["page"] else ''}</div>
       <div class="info-col"><h2>L'entretien</h2><p>{esc(kind["care"])}</p></div>
       <div class="info-col"><h2>Idée cadeau</h2><p>{esc(kind["gift"])}</p></div>
     </div>
@@ -866,7 +1076,8 @@ def collection_page(col: dict, items: list, cat: Catalogue, header: str, footer:
     desc = col.get("seo_description") or truncate(paras[0] if paras else f"{name} : créations en bois gravé Wooden Brothers.", 155)
     path = f"/collections/{slug}/"
     crumbs = [("Accueil", "/"), ("Nos créations", "/produits"), (name, None)]
-    kind = KINDS.get(col.get("kind") or (items[0]["kind"] if items else "autre"), KINDS["autre"])
+    woods = {p.get("wood") or "" for p in items}                  # textes propres à un bois seulement si toute la collection l'est
+    kind = kind_texts(col.get("kind") or (items[0]["kind"] if items else "autre"), woods.pop() if len(woods) == 1 else "")
     others = [(c2, its) for c2, its in cat.collections() if c2["slug"] != slug]
     reviews_html = reviews_section(cat, 3, listing_ids={str(x["listing_id"]) for x in items}, title="Avis sur <em>cette collection</em>")
     ld = {
@@ -918,6 +1129,7 @@ def collection_page(col: dict, items: list, cat: Catalogue, header: str, footer:
         <h2 id="catalogue-title">{esc(name)}</h2>
         <span class="results-count" id="results-count" aria-live="polite">{len(items)} création{'s' if len(items) > 1 else ''}</span>
       </div>
+      {wood_filter(items)}
       <div class="product-grid" id="catalogue-grid" data-prerendered="{esc(slug)}">{''.join(product_card(p, cat, eager=i < 6) for i, p in enumerate(items))}</div>
       <div class="empty-state" id="empty-state" hidden><h3>Aucune création dans cette collection pour le moment</h3><p>De nouvelles pièces arrivent régulièrement. <a href="/produits">Voir toutes nos créations</a>.</p></div>
     </div>
@@ -928,7 +1140,7 @@ def collection_page(col: dict, items: list, cat: Catalogue, header: str, footer:
     <div class="container info-cols info-cols--wide">
       <div class="info-col prose">
         <h2>À propos de cette collection</h2>
-        {''.join(f'<p>{esc(x)}</p>' for x in paras[1:]) or f'<p>{esc(kind["wood"])}</p>'}
+        {''.join(f'<p>{esc(x)}</p>' for x in paras[1:]) or (f'<p>{esc(kind["wood"])}</p>' + (f'<p>{esc(kind["wood_about"])}</p>' if kind["wood_about"] else ''))}
       </div>
       <div class="info-col prose">
         <h2>Bon à savoir</h2>
@@ -990,9 +1202,11 @@ def html_pages(directory: Path) -> list:
 
 def main() -> int:
     global _manifest, _reviews
+    check_woods()
     data = json.loads(DATA.read_text(encoding="utf-8"))
     cat = Catalogue(data)
     cat.apply_shopify_live()
+    cat.check_wood_texts()
     _reviews = load_reviews()
     copy_sources()
     (OUT / "data" / "reviews.json").unlink(missing_ok=True)      # fichier de travail, inutile en ligne
@@ -1010,6 +1224,8 @@ def main() -> int:
             if c.get("image") and _manifest.get(etsy_image_id(c["image"]) or ""):
                 c["image"] = img_size(c["image"], "794xN")
         print(f"  photos locales : {len(_manifest)} image(s) servies depuis /img/creations/")
+    # Bois (noms, étiquettes, articles du journal) pour les cartes et le filtre rendus par assets/js/site.js et catalogue.js
+    data["woods"] = {k: {"name": w["name"], "label": w["label"], "bois": w["bois"], "page": w["page"], "more": w["more"], "empty": w["empty"]} for k, w in WOODS.items()}
     (OUT / "data" / "products.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     index_src = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -1036,6 +1252,7 @@ def main() -> int:
     # ----- catalogue complet
     prod_src = (ROOT / "produits.html").read_text(encoding="utf-8")
     prod_out = inject(prod_src, "chips", chips(cat, "all"))
+    prod_out = inject(prod_out, "woods", wood_filter(cat.products))
     prod_out = inject(prod_out, "catalogue", "".join(product_card(p, cat, eager=i < 6) for i, p in enumerate(cat.products)))
     (OUT / "produits.html").write_text(prod_out, encoding="utf-8")
 
@@ -1054,8 +1271,10 @@ def main() -> int:
         generated.append((f"/collections/{col['slug']}/", None))
 
     # ----- cartes produit et avis insérés dans les pages sources :
-    #       <!-- wb:products ids="a,b,c" [show-category="false"] --> et <!-- wb:reviews [max="6"] [alt="false"] -->
-    pattern = re.compile(r'<!-- wb:products ids="([0-9, ]+)"(?: show-category="(\w+)")? -->.*?<!-- /wb:products -->', re.S)
+    #       <!-- wb:products ids="a,b,c" [show-category="false"] -->           créations choisies
+    #       <!-- wb:products wood="pin" [kind="dessous-de-plat"] [max="6"] -->  créations en vente dans ce bois (et ce type)
+    #       (ids + wood : seulement celles des créations choisies qui sont dans ce bois) et <!-- wb:reviews [max="6"] [alt="false"] -->
+    pattern = re.compile(r'<!-- wb:products((?: [a-z-]+="[^"]*")+) -->.*?<!-- /wb:products -->', re.S)
     reviews_pattern = re.compile(r'<!-- wb:reviews((?: max="\d+")?(?: alt="\w+")?) -->.*?<!-- /wb:reviews -->', re.S)
     by_id = cat.by_id
     for f in OUT.rglob("*.html"):
@@ -1063,9 +1282,24 @@ def main() -> int:
         if "wb:products" not in txt and "wb:reviews" not in txt:
             continue
         def render(m):
-            ids = [i.strip() for i in m.group(1).split(",") if i.strip()]
-            cards = "".join(product_card(by_id[i], cat, show_category=(m.group(2) != "false"), reveal=False) for i in ids if i in by_id)
-            return f'<!-- wb:products ids="{m.group(1)}" -->{cards}<!-- /wb:products -->'
+            attrs = dict(re.findall(r'([a-z-]+)="([^"]*)"', m.group(1)))
+            if "ids" in attrs:
+                items = [by_id[i] for i in (x.strip() for x in attrs["ids"].split(",")) if i in by_id]
+            else:
+                items = list(cat.products)
+            wood = attrs.get("wood")
+            if wood is not None:
+                if wood not in WOODS:
+                    print(f"ATTENTION {f.relative_to(OUT)} : wb:products wood=\"{wood}\" inconnu ({', '.join(WOODS)})")
+                items = [p for p in items if p.get("wood") == wood]
+            if attrs.get("kind"):
+                items = [p for p in items if p["kind"] == attrs["kind"]]
+            if attrs.get("max", "").isdigit():
+                items = items[:int(attrs["max"])]
+            cards = "".join(product_card(p, cat, show_category=(attrs.get("show-category") != "false"), reveal=False) for p in items)
+            if not cards and wood in WOODS:         # aucune création dans ce bois pour le moment : message à la place de la grille
+                cards = f'<p class="product-grid__empty">{esc(WOODS[wood]["empty"])}</p>'
+            return f'<!-- wb:products{m.group(1)} -->{cards}<!-- /wb:products -->'
         def render_reviews(m):
             attrs = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
             section = reviews_section(cat, int(attrs.get("max", 6)), alt=attrs.get("alt") != "false", lead=REVIEWS_LEAD)
@@ -1115,7 +1349,7 @@ def main() -> int:
 
     # ----- llms.txt (résumé lisible par les assistants IA)
     lines = [f"# {BRAND}", "",
-             f"> Atelier français de gravure sur bois : dessous de plat en rondin de Paulownia (animaux, manga, Disney), cartes Pokémon en bois 3D (Pikachu, Évoli, Mewtwo… ou carte Pokémon sur mesure), horloges murales et créations personnalisées. Motifs dessinés par l'atelier, fabriqués en petites séries et expédiés depuis la France. Les ventes se font sur ce site (paiement sécurisé par Shopify) et sur la boutique Etsy officielle ({ETSY_SHOP}).", "",
+             f"> Atelier français de gravure sur bois : dessous de plat gravés (animaux, manga, Disney), cartes Pokémon en bois 3D (Pikachu, Évoli, Mewtwo… ou carte Pokémon sur mesure), horloges murales et créations personnalisées. Bois travaillés : Paulownia, tilleul et pin (précisé dans la liste ci-dessous et sur la page des créations concernées). Motifs dessinés par l'atelier, fabriqués en petites séries et expédiés depuis la France. Les ventes se font sur ce site (paiement sécurisé par Shopify) et sur la boutique Etsy officielle ({ETSY_SHOP}).", "",
              f"Site : {SITE}/ · Contact : {cat.shop.get('email', '')} · Instagram : {cat.shop.get('instagram', '')}", "",
              *([f"Avis clients : {str(round(float(cat.shop['review_average']), 1)).replace('.', ',')}/5 sur Etsy ({cat.shop['review_count']} avis) – {_reviews['url']}", ""]
                if isinstance(cat.shop.get("review_average"), (int, float)) and isinstance(cat.shop.get("review_count"), int) and cat.shop["review_count"] > 0 else []),
@@ -1124,7 +1358,8 @@ def main() -> int:
         lines.append(f"- [{col['name']}]({SITE}/collections/{col['slug']}/) : {len(items)} création(s). {truncate(col.get('tagline') or '', 120)}")
     lines += ["", "## Créations (prix indicatifs, TVA non applicable ; achat sur le site ou sur Etsy)", ""]
     for p in cat.products:
-        lines.append(f"- [{p.get('short_title') or p['title']}]({SITE}{p['page_url']}) : {price_fmt(p['price'])}{' (épuisé pour le moment)' if p.get('sold_out') else ' (achat sur le site)' if p.get('shopify_id') else ' (achat sur Etsy)'}. {truncate(p.get('description', ''), 160)}")
+        w = wood_of(p)
+        lines.append(f"- [{p.get('short_title') or p['title']}]({SITE}{p['page_url']}) : {price_fmt(p['price'])}{' (épuisé pour le moment)' if p.get('sold_out') else ' (achat sur le site)' if p.get('shopify_id') else ' (achat sur Etsy)'}. {(w['label'] + '. ') if w else ''}{truncate(p.get('description', ''), 160)}")
     lines += ["", "## Pages utiles", "", f"- [L'atelier]({SITE}/a-propos)", f"- [Contact]({SITE}/contact)", f"- [Questions fréquentes]({SITE}/#faq)"]
     for url, _ in html_pages(ROOT):
         if url.startswith("/journal/"):
