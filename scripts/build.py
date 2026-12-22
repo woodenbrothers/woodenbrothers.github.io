@@ -135,6 +135,11 @@ KINDS = {
             ("Quelles sont les dimensions ?", "Elles sont indiquées dans la description de la création. Le bois étant naturel, elles varient légèrement d'une pièce à l'autre."),
             _DDP_FAQ_HEAT, _DDP_FAQ_CUSTOM, _DDP_FAQ_SHIP,
         ],
+        # Articles du journal proposés dans « Bon à savoir » des pages collection de ce type de pièce : (texte du lien, adresse)
+        "guides": [
+            ("Entretenir un dessous de plat en bois", "/journal/entretenir-dessous-de-plat-en-bois"),
+            ("Quel dessous de plat choisir ?", "/journal/quel-dessous-de-plat-choisir"),
+        ],
         "by_wood": {
             "paulownia": {
                 "caption": "{name} : rondin de Paulownia gravé dans notre atelier, fabriqué et expédié depuis la France.",
@@ -1145,6 +1150,7 @@ def collection_page(col: dict, items: list, cat: Catalogue, header: str, footer:
       <div class="info-col prose">
         <h2>Bon à savoir</h2>
         <p>{esc(kind["care"])}</p>
+        {('<p>Nos guides : ' + ' · '.join(f'<a href="{esc(href)}">{esc(label)}</a>' for label, href in kind.get("guides", [])) + '</p>') if kind.get("guides") else ''}
         <p>{esc(kind["gift"])}</p>
         <p>{esc(MADE_IN_FR_LONG)}</p>
       </div>

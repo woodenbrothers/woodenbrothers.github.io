@@ -47,7 +47,7 @@ python3 scripts/build.py && npx serve _site     # puis http://localhost:3000
 | `scripts/indexnow.py` + `<clé>.txt` | Notification IndexNow après déploiement |
 | `.github/workflows/static.yml` | Build + déploiement GitHub Pages |
 | `.github/workflows/sync-etsy.yml` | Synchronisation Etsy quotidienne (si la clé API est configurée) |
-| `robots.txt`, `CNAME`, `google*.html`, `og-image.jpg`, `Images/` | Fichiers techniques, logo, icônes et illustration de l'article sur le pin (`Images/bois-de-pin.svg`) |
+| `robots.txt`, `CNAME`, `google*.html`, `og-image.jpg`, `Images/` | Fichiers techniques, logo, icônes et illustrations des articles sur le pin (`Images/bois-de-pin.svg`) et sur le choix d'un dessous de plat (`Images/quel-dessous-de-plat-choisir.svg`, et sa version JPG 1200 × 675 pour les partages sur les réseaux sociaux et Google) |
 
 ## Mettre à jour les articles
 
@@ -280,6 +280,13 @@ Le build remplit automatiquement les cartes. Autres formes :
 - `<!-- wb:products wood="pin" max="6" -->` : les créations en vente dans ce bois (`kind="dessous-de-plat"` pour un
   seul type de pièce) ; tant qu'il n'y en a aucune, un court message s'affiche à la place ;
 - `<!-- wb:products ids="…" wood="paulownia" -->` : les créations choisies, seulement si elles sont bien dans ce bois.
+
+Pour le référencement, faites pointer vers le nouveau guide quelques liens dans le texte d'autres pages (articles
+proches, accueil). Les guides utiles à un type de pièce se listent aussi dans `KINDS` (`scripts/build.py`, clé `guides`) :
+ils apparaissent dans « Bon à savoir » des pages collection de ce type (aujourd'hui, les guides sur l'entretien et le
+choix d'un dessous de plat). Pour une image de partage propre à un guide illustré en SVG, exportez-la aussi en JPG
+1200 × 675 et indiquez-la dans `og:image` et en tête de la liste `image` des données structurées (exemple :
+`journal/quel-dessous-de-plat-choisir.html`).
 
 L'en-tête et le pied de page des pages générées sont copiés depuis `index.html` : modifiez-les là.
 
